@@ -253,7 +253,8 @@
   function stopCarousel() { if (S.carousel) { clearInterval(S.carousel); S.carousel = null; $("#btnCarousel").textContent = "▶ 自动轮播作品"; } }
   $("#btnCarousel").onclick = () => {
     if (S.carousel) return stopCarousel();
-    if (!S.couplets.length || !BOARD_PHASES.slice(0, 2).includes(S.phase)) return U.toast("展示或投票阶段才能轮播");
+    if (!BOARD_PHASES.slice(0, 2).includes(S.phase)) return U.toast("展示或投票阶段才能轮播");
+    if (!S.couplets.length) return U.toast("本轮还没有提交的作品，无法轮播", true);
     let i = S.spotIdx < 0 ? 0 : S.spotIdx + 1;
     openSpot(i);
     S.carousel = setInterval(() => openSpot(++i), 9000);
