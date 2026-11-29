@@ -160,7 +160,8 @@
       const t = Number(val("table")) || null;
       const row = (k) => {
         const c = check(k);
-        return `<div><b>${RULES[k].label}</b><span>${esc(U.clean(val(k))) || "（未填写）"}</span>${c.ok ? `<em class="ok">✓ ${c.n}字</em>` : `<em class="ng">✗ ${c.n}字</em>`}</div>`;
+        const shown = k === "hengpi" ? U.clean(val(k)) : U.norm(val(k));
+        return `<div><b>${RULES[k].label}</b><span>${esc(shown) || "（未填写）"}</span>${c.ok ? `<em class="ok">✓ ${c.n}字</em>` : `<em class="ng">✗ ${c.n}字</em>`}</div>`;
       };
       const allOk = validate();
       $("#sheetBox").innerHTML = `
@@ -174,7 +175,7 @@
         </div>`;
       $("#sheet").hidden = false;
       const g = $("#sheetGate");
-      g.innerHTML = U.gateHTML({ table_no: t, hengpi: U.clean(val("hengpi")) || "横批", shang: U.clean(val("shang")) || "上联", xia: U.clean(val("xia")) || "下联" });
+      g.innerHTML = U.gateHTML({ table_no: t, hengpi: U.clean(val("hengpi")) || "横批", shang: U.norm(val("shang")) || "上联", xia: U.norm(val("xia")) || "下联" });
       requestAnimationFrame(() => U.fitGate(g.querySelector(".gate")));
       $("#back").onclick = () => ($("#sheet").hidden = true);
       $("#submit2").onclick = () => { $("#sheet").hidden = true; doSubmit(); };

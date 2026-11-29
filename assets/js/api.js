@@ -44,7 +44,8 @@
     const R = () => String(db.state.round);
     const cur = () => (db.couplets[R()] = db.couplets[R()] || {});
     const curVotes = () => (db.votes[R()] = db.votes[R()] || {});
-    const clean = (t) => String(t || "").replace(/\s/g, "");
+    const clean = (t) => String(t || "").replace(/[\s\u3000]/g, "");
+    const norm = (t) => String(t || "").replace(/[\s\u3000]+/g, " ").trim();
     const len = (t) => Array.from(clean(t)).length;
     const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
     const checkPin = (pin) => { if (String(pin) !== "2027") fail("BAD_PIN"); };
@@ -67,7 +68,7 @@
         const old = cur()[p.table] || {};
         cur()[p.table] = {
           round: db.state.round, table_no: p.table,
-          hengpi: clean(p.hengpi), shang: clean(p.shang), xia: clean(p.xia),
+          hengpi: clean(p.hengpi), shang: norm(p.shang), xia: norm(p.xia),
           ja_hengpi: p.ja_hengpi || old.ja_hengpi || null, ja_shang: p.ja_shang || old.ja_shang || null, ja_xia: p.ja_xia || old.ja_xia || null,
           updated_at: new Date().toISOString(),
         };

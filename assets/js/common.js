@@ -23,7 +23,9 @@
   U.$ = (sel, root) => (root || document).querySelector(sel);
   U.$$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   U.esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  U.clean = (t) => String(t || "").replace(/\s/g, "");
+  U.clean = (t) => String(t || "").replace(/[\s\u3000]/g, "");
+  // 上联/下联用：保留词间空格（多个空格合并为一个，去掉首尾，全角空格视为空格）
+  U.norm = (t) => String(t || "").replace(/[\s\u3000]+/g, " ").trim();
   U.len = (t) => Array.from(U.clean(t)).length;
   U.chars = (t) => Array.from(U.clean(t));
   U.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -77,18 +79,20 @@
   U.gateHTML = function (c, opts) {
     opts = opts || {};
     const span = (t) => U.chars(t).map((ch) => `<span>${U.esc(ch)}</span>`).join("");
+    // 竖排对联：空格显示为字间的小间隔
+    const spanV = (t) => Array.from(U.norm(t)).map((ch) => (ch === " " ? `<i class="gap"></i>` : `<span>${U.esc(ch)}</span>`)).join("");
     const cfg = window.APP_CONFIG || {};
     return `
       <div class="gate${opts.winner ? " winner" : ""}" data-table="${c.table_no || ""}">
         <div class="gate-roof"><div class="tiles"></div><div class="eave"></div><div class="ridge"></div>${cfg.ROOF_TEXT ? `<div class="roof-text">${span(cfg.ROOF_TEXT)}</div>` : ""}</div>
         <div class="gate-lintel"><div class="hengpi">${span(c.hengpi)}</div></div>
         <div class="gate-body">
-          <div class="strip shang">${span(c.shang)}</div>
+          <div class="strip shang">${spanV(c.shang)}</div>
           <div class="doors">
             <div class="leaf left"></div><div class="leaf right"></div>
             <div class="gate-emblem">${opts.logo ? U.logoHTML(cfg) : ""}</div>
           </div>
-          <div class="strip xia">${span(c.xia)}</div>
+          <div class="strip xia">${spanV(c.xia)}</div>
         </div>
         <div class="gate-step"></div>
       </div>`;
@@ -103,7 +107,7 @@
   U.fitGate = function (gate) {
     if (!gate) return;
     gate.querySelectorAll(".strip").forEach((s) => {
-      const n = s.children.length || 1;
+      const n = Math.max(1, s.querySelectorAll("span").length + 0.6 * s.querySelectorAll(".gap").length);
       const cs = getComputedStyle(s);
       const h = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       const w = s.clientWidth;

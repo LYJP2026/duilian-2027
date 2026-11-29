@@ -88,8 +88,8 @@
       for (let t = 1; t <= n; t++) {
         const el = document.createElement("div");
         el.className = "slot hidden-content"; el.dataset.t = t;
-        el.innerHTML = `<div class="gate-holder">${U.gateHTML({ table_no: t, hengpi: `第${t}桌`, shang: "", xia: "" })}<div class="stamp">已提交<small>投稿済</small></div></div>
-          <div class="label">第 ${t} 桌<small>${t}卓</small></div>`;
+        el.innerHTML = `<div class="gate-holder">${U.gateHTML({ table_no: t, hengpi: `${t}号桌`, shang: "", xia: "" })}<div class="stamp">已提交<small>投稿済</small></div></div>
+          <div class="label">${t}号桌<small>${t}卓</small></div>`;
         wrap.appendChild(el);
         U.observeFit(el.querySelector(".gate"));
       }
@@ -134,7 +134,7 @@
     const colW = boardLayout(list.length);
     board.innerHTML = list.map((c, i) => `
       <div class="col${reveal ? " reveal" : ""}" data-i="${i}" data-t="${c.table_no}" style="--d:${(i * 0.35).toFixed(2)}s">
-        <div class="col-tag">第 ${c.table_no} 桌<small>${c.table_no}卓</small></div>
+        <div class="col-tag">${c.table_no}号桌<small>${c.table_no}卓</small></div>
         <div class="col-gate">${U.gateHTML(c)}</div>
         <div class="washi col-washi">${U.washiHTML(c)}</div>
         <div class="col-bar"><span class="crown">👑</span><div class="bar-track"></div><div class="bar-fill"></div><div class="bar-num">0</div></div>
@@ -200,7 +200,7 @@
     const v = S.counts[c.table_no] || 0;
     openOverlay(`
       <div class="spot">
-        <div class="spot-gate"><div class="col-tag">第 ${c.table_no} 桌<small>${c.table_no}卓</small></div>${U.gateHTML(c)}</div>
+        <div class="spot-gate"><div class="col-tag">${c.table_no}号桌<small>${c.table_no}卓</small></div>${U.gateHTML(c)}</div>
         <div class="washi spot-washi">
           <div class="spot-zh">${esc(c.hengpi)}<small>${esc(c.shang)}<br>${esc(c.xia)}</small></div>
           ${U.washiHTML(c)}
@@ -232,7 +232,7 @@
     else if (act === "edit") editTranslation(c);
     else if (act === "tr") translateOne(c, true);
     else if (act === "del") {
-      const ok = await ask({ title: `删除第 ${c.table_no} 桌作品？`, body: "该桌作品与其得票都会被删除，该桌可以重新提交。", ok: "确认删除" });
+      const ok = await ask({ title: `删除${c.table_no}号桌作品？`, body: "该桌作品与其得票都会被删除，该桌可以重新提交。", ok: "确认删除" });
       if (ok) admin((pin) => API.admin.deleteCouplet(pin, c.table_no)).then((r) => { if (r !== undefined) { closeOverlay(); refresh(); } });
     }
   });
@@ -287,7 +287,7 @@
     const n = winners.length;
     const gh = n === 1 ? 680 : n === 2 ? 580 : 480;
     const gw = Math.round(gh * (n === 1 ? 0.66 : 0.6));
-    const tables = winners.map((w) => `第${w.c.table_no}桌`).join(" · ");
+    const tables = winners.map((w) => `${w.c.table_no}号桌`).join(" · ");
     openOverlay(`
       ${animated ? `<div class="flash"></div>` : ""}
       <div class="win">
@@ -300,7 +300,7 @@
           ${winners.map((w, i) => `
             <div class="win-item" style="animation-delay:${0.2 + i * 0.25}s">
               <div class="win-gate">${U.gateHTML(w.c, { winner: true, logo: true })}</div>
-              <div class="win-meta">第 ${w.c.table_no} 桌 <small>${w.c.table_no}卓</small> 🏆 ${w.v} 票</div>
+              <div class="win-meta">${w.c.table_no}号桌 <small>${w.c.table_no}卓</small> 🏆 ${w.v} 票</div>
               ${n === 1 ? `<div class="washi win-washi">${U.washiHTML(w.c)}</div>` : ""}
             </div>`).join("")}
         </div>
@@ -321,7 +321,7 @@
     const ov = $("#ovStage .win");
     if (!ov || ov.querySelector(".ranking")) return;
     ov.insertAdjacentHTML("beforeend", `
-      <div class="ranking">${ranked.map((r, i) => `<div class="${i === 0 && r.v > 0 ? "first" : ""}">第${r.c.table_no}桌<b>${r.v}</b></div>`).join("")}</div>`);
+      <div class="ranking">${ranked.map((r, i) => `<div class="${i === 0 && r.v > 0 ? "first" : ""}">${r.c.table_no}号桌<b>${r.v}</b></div>`).join("")}</div>`);
     ov.classList.add("done");
     const banner = ov.querySelector(".win-banner .s");
     if (banner) banner.insertAdjacentHTML("afterend", `<div class="s" style="margin-top:14px;font-size:26px;opacity:.85">谢谢大家的参与！ ご参加ありがとうございました！</div>`);
@@ -442,7 +442,7 @@
   /* ---------- 日语意译 ---------- */
   async function editTranslation(c) {
     const v = await ask({
-      title: `第 ${c.table_no} 桌 · 日语意译`,
+      title: `${c.table_no}号桌 · 日语意译`,
       body: `<span style="font-family:var(--font-kai);font-size:20px">【${esc(c.hengpi)}】${esc(c.shang)} ／ ${esc(c.xia)}</span>`,
       fields: [
         { name: "ja_hengpi", label: "横批（和訳）", value: c.ja_hengpi || "" },
@@ -457,10 +457,10 @@
   async function translateOne(c, verbose) {
     const pin = await getPin(); if (!pin) return;
     try {
-      if (verbose) U.toast(`第 ${c.table_no} 桌翻译中…`);
+      if (verbose) U.toast(`${c.table_no}号桌翻译中…`);
       const t = await API.translate(pin, c);
       if (t) { await API.admin.setTranslation(pin, c.table_no, t); if (verbose) U.toast("翻译完成 ✓"); }
-    } catch (e) { U.toast(`第 ${c.table_no} 桌自动翻译失败，可手动编辑`, true); }
+    } catch (e) { U.toast(`${c.table_no}号桌自动翻译失败，可手动编辑`, true); }
   }
   async function translateAll(onlyMissing) {
     const todo = S.couplets.filter((c) => !onlyMissing || !(c.ja_shang && c.ja_xia));

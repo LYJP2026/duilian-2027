@@ -68,7 +68,7 @@
     if (S.sel && !list.some((c) => c.table_no === S.sel)) S.sel = null;
     if (S.sel == null && S.mine) S.sel = S.mine;
     app.innerHTML = `
-      ${S.mine ? `<div class="card voted pop-in"><img src="../assets/img/sheep-08.webp" alt=""><div><b>已投给第 ${S.mine} 桌 ✓</b><span>投票完了！結果発表まで変更できます</span></div></div>`
+      ${S.mine ? `<div class="card voted pop-in"><img src="../assets/img/sheep-08.webp" alt=""><div><b>已投给${S.mine}号桌 ✓</b><span>投票完了！結果発表まで変更できます</span></div></div>`
                : `<div class="card dark" style="text-align:center"><h2>选出你最喜欢的一幅！<small>一番好きな作品をタップ</small></h2></div>`}
       <div class="vote-list">${list.map((c) => cardHTML(c, true)).join("")}</div>`;
     app.querySelectorAll(".vcard").forEach((el) => el.onclick = () => {
@@ -82,8 +82,8 @@
     if (!S.sel) { btn.disabled = true; btn.innerHTML = `请选择一幅作品<small>作品を選んでください</small>`; return; }
     btn.disabled = S.busy || S.sel === S.mine;
     btn.innerHTML = S.sel === S.mine
-      ? `已投给第 ${S.sel} 桌 ✓<small>${S.sel}卓に投票済み</small>`
-      : `${S.mine ? "改投" : "投给"}第 ${S.sel} 桌<small>${S.sel}卓に${S.mine ? "変更する" : "投票する"}</small>`;
+      ? `已投给${S.sel}号桌 ✓<small>${S.sel}卓に投票済み</small>`
+      : `${S.mine ? "改投" : "投给"}${S.sel}号桌<small>${S.sel}卓に${S.mine ? "変更する" : "投票する"}</small>`;
   }
   btn.onclick = async () => {
     if (!S.sel || S.busy) return;
@@ -92,7 +92,7 @@
       await API.castVote(voter, S.sel);
       S.mine = S.sel; S.mineRound = S.snap.state.round;
       if (navigator.vibrate) navigator.vibrate([40, 40, 80]);
-      U.toast(`投票成功！第 ${S.sel} 桌 🎉`);
+      U.toast(`投票成功！${S.sel}号桌 🎉`);
       S.view = ""; render();
     } catch (e) { U.toast(U.errMsg(e), true); }
     finally { S.busy = false; syncBtn(); }
@@ -117,10 +117,10 @@
     app.innerHTML = `
       <div class="card winner-card pop-in">
         <img class="crown-sheep bob" src="../assets/img/sheep-04.webp" alt="">
-        <div class="hint">🏆 冠军 · 優勝 — 第 ${w.c.table_no} 桌（${w.v} 票）</div>
+        <div class="hint">🏆 冠军 · 優勝 — ${w.c.table_no}号桌（${w.v} 票）</div>
         <div class="hp">${esc(w.c.hengpi)}</div>
         <div class="ln">${esc(w.c.shang)}<br>${esc(w.c.xia)}</div>
-        <div class="rank">${ranked.map((r) => `<div><span>第 ${r.c.table_no} 桌</span><span>${r.v} 票</span></div>`).join("")}</div>
+        <div class="rank">${ranked.map((r) => `<div><span>${r.c.table_no}号桌</span><span>${r.v} 票</span></div>`).join("")}</div>
       </div>
       <div class="state" style="padding-top:8px"><p>谢谢大家的参与！</p><p class="ja">ご参加ありがとうございました！</p></div>`;
   }

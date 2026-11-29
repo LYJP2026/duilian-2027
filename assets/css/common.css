@@ -253,3 +253,6 @@ img { -webkit-user-drag: none; user-select: none; }
   display: block; color: #8e1010;
   text-shadow: 0 1px 0 rgba(255, 246, 210, .85), 0 -1px 0 rgba(90, 30, 0, .35), 0 0 6px rgba(255, 236, 170, .9);
 }
+
+/* 上下联中的空格：竖排时显示为一小段间隔 */
+.strip .gap { display: block; height: .6em; flex: none; }
