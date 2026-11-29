@@ -92,7 +92,7 @@
           <div class="strip shang">${spanV(c.shang)}</div>
           <div class="doors">
             <div class="leaf left"></div><div class="leaf right"></div>
-            <div class="gate-emblem">${opts.logo ? U.logoHTML(cfg) : ""}</div>
+            <div class="gate-emblem${opts.fu ? " fu" : ""}">${opts.fu ? U.fuHTML() : opts.logo ? U.logoHTML(cfg) : ""}</div>
           </div>
           <div class="strip xia">${spanV(c.xia)}</div>
         </div>
@@ -103,6 +103,21 @@
     const txt = U.esc(cfg.LOGO_TEXT || "cybozu");
     if (!cfg.LOGO_URL) return `<span class="logo-text">${txt}</span>`;
     return `<img src="${U.esc(cfg.LOGO_URL)}" alt="${txt}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="logo-text" style="display:none">${txt}</span>`;
+  };
+
+  /* 传统倒贴剪纸「福」：红色菱形剪纸 + 倒写的福字 */
+  U.fuHTML = function () {
+    return `<svg class="fu-svg" viewBox="0 0 200 200" aria-label="福">
+      <g transform="rotate(45 100 100)">
+        <rect x="34" y="34" width="132" height="132" rx="6" fill="#c8161d" stroke="#8e0b10" stroke-width="2"/>
+        <rect x="34" y="34" width="132" height="132" rx="6" fill="none" stroke="#ffe39a" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 11"/>
+        <rect x="46" y="46" width="108" height="108" rx="3" fill="none" stroke="#ffe39a" stroke-width="2.5"/>
+        <rect x="52" y="52" width="96" height="96" rx="2" fill="none" stroke="#ffe39a" stroke-width="1.2" stroke-dasharray="6 4"/>
+        <g fill="#ffe39a"><circle cx="46" cy="46" r="5"/><circle cx="154" cy="46" r="5"/><circle cx="46" cy="154" r="5"/><circle cx="154" cy="154" r="5"/></g>
+      </g>
+      <text x="100" y="100" transform="rotate(180 100 100)" text-anchor="middle" dominant-baseline="central"
+        style="font-family:var(--font-brush);font-size:84px" fill="#ffe39a" stroke="#8e0b10" stroke-width="1.5" paint-order="stroke">福</text>
+    </svg>`;
   };
 
   /* 根据实际尺寸计算对联字号 */

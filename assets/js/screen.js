@@ -299,7 +299,7 @@
         <div class="win-gates" style="--wg-h:${gh}px;--wg-w:${gw}px">
           ${winners.map((w, i) => `
             <div class="win-item" style="animation-delay:${0.2 + i * 0.25}s">
-              <div class="win-gate">${U.gateHTML(w.c, { winner: true, logo: true })}</div>
+              <div class="win-gate">${U.gateHTML(w.c, { winner: true, fu: true })}</div>
               <div class="win-meta">${w.c.table_no}号桌 <small>${U.tblJa(w.c.table_no)}</small> 🏆 ${w.v} 票</div>
               ${n === 1 ? `<div class="washi win-washi">${U.washiHTML(w.c)}</div>` : ""}
             </div>`).join("")}

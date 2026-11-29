@@ -175,6 +175,9 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 .gate-emblem img { width: 66%; height: auto; }
 .gate-emblem .logo-text { font: 800 2.4em/1 "Arial Rounded MT Bold", "Segoe UI", sans-serif; color: #1a5fb4; letter-spacing: -.02em; }
+/* 倒贴的剪纸「福」 */
+.gate-emblem.fu { background: radial-gradient(circle at 50% 48%, #fff3c9 0 40%, #ffe39a 60%, #e9b23e 84%, #b47a16); }
+.gate-emblem .fu-svg { width: 96%; height: auto; display: block; filter: drop-shadow(0 .06em .12em rgba(80, 0, 0, .45)); }
 .gate.winner .gate-emblem { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .gate-step {
   margin: 0 -1%;
@@ -241,6 +244,9 @@ img { -webkit-user-drag: none; user-select: none; }
   font: 46px/1 var(--font-brush); color: #ffe39a;
 }
 .lantern .cap.b { margin-top: -2px; }
+/* 灯笼中央的公司 logo（米白圆牌） */
+.lantern-logo { width: 60%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #fffef8 0 70%, #ffe9a8); border: 2px solid #f8cf63; box-shadow: 0 0 10px rgba(255, 220, 140, .7); }
+.lantern-logo img { width: 70%; height: auto; display: block; }
 .lantern .tassel { width: 14px; height: 54px; margin: 0 auto; background: linear-gradient(#e9b23e, #c8161d 30%, #a01418); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
 
 /* 金色屋瓦上的公司名（如「才望子中国」） */
