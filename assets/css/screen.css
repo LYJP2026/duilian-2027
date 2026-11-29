@@ -74,7 +74,7 @@ body.phase-setup #viewSetup { top: 0; }
 .steps span { font: 700 28px/1.2 var(--font-ui); color: var(--gold-200); }
 .steps small { font: 600 18px/1.2 var(--font-ja); color: var(--gold-400); }
 .welcome-sheep { position: absolute; bottom: 20px; height: 470px; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .45)); }
-.welcome-sheep.l { left: 10px; }
+.welcome-sheep.l { left: -30px; }
 .welcome-sheep.r { right: 10px; }
 
 /* ---------------- 征集 ---------------- */
