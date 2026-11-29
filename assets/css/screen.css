@@ -72,7 +72,7 @@ body.phase-setup #viewSetup { top: 0; }
 .steps li { padding: 22px 10px 18px; border-radius: 18px; background: rgba(70, 4, 8, .45); border: 1.5px solid rgba(248, 207, 99, .55); display: grid; gap: 8px; justify-items: center; }
 .steps b { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font: 400 38px/1 var(--font-brush); color: var(--red-700); background: radial-gradient(circle at 40% 35%, #fff3c9, #f8cf63 60%, #c98d22); box-shadow: 0 4px 10px rgba(0, 0, 0, .35); }
 .steps span { font: 700 28px/1.2 var(--font-ui); color: var(--gold-200); }
-.steps small { font: 600 18px/1.2 var(--font-ja); color: var(--gold-400); }
+.steps small { font: 600 16px/1.2 var(--font-ja); color: var(--gold-400); }
 .welcome-sheep { position: absolute; bottom: 20px; height: 470px; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .45)); }
 .welcome-sheep.l { left: -30px; }
 .welcome-sheep.r { right: 10px; }
@@ -219,25 +219,25 @@ body.phase-voting .board, body.phase-result .board, body.phase-ended .board { --
 
 /* ---------------- 控制台 ---------------- */
 .ctrl {
-  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40;
-  width: max-content; padding: 7px 10px; border-radius: 16px; background: rgba(28, 2, 4, .88); border: 1px solid rgba(233, 178, 62, .6);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .5); backdrop-filter: blur(6px);
+  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 40;
+  width: max-content; padding: 4px 10px 3px; border-radius: 12px 12px 0 0; background: rgba(28, 2, 4, .88); border: 1px solid rgba(233, 178, 62, .6); border-bottom: none;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, .45); backdrop-filter: blur(6px);
   font: 600 14px/1 var(--font-ui); color: var(--gold-200);
   transition: opacity .4s ease, transform .4s ease;
   max-width: calc(100vw - 20px);
 }
-body.idle .ctrl { opacity: 0; transform: translate(-50%, 20px); }
-.ctrl-row, .ctrl-more { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ctrl-more { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(233, 178, 62, .3); }
+body.idle .ctrl { opacity: 0; transform: translate(-50%, 100%); }
+.ctrl-row, .ctrl-more { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ctrl-more { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(233, 178, 62, .3); }
 .ctrl-more[hidden] { display: none; }
-.ctrl button { padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(233, 178, 62, .45); background: rgba(90, 10, 12, .6); color: var(--gold-200); font: 700 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+.ctrl button { padding: 4px 9px; border-radius: 8px; border: 1px solid rgba(233, 178, 62, .45); background: rgba(90, 10, 12, .6); color: var(--gold-200); font: 700 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 .ctrl button:hover { background: var(--red-700); }
-.phase-btns { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, .25); }
+.phase-btns { display: flex; gap: 3px; padding: 2px; border-radius: 10px; background: rgba(0, 0, 0, .25); }
 .phase-btns button.on { background: linear-gradient(180deg, #fff3c9, #f8cf63); color: var(--red-800); border-color: #fff3c9; }
 .phase-btns button.hot:not(.on) { border-color: #ff8a80; }
 .tables { display: flex; align-items: center; gap: 6px; padding: 0 6px; }
-.tables b { min-width: 22px; text-align: center; font-size: 18px; color: #fff3c9; }
-.tables button { padding: 6px 10px; }
+.tables b { min-width: 22px; text-align: center; font-size: 16px; color: #fff3c9; }
+.tables button { padding: 4px 9px; }
 .conn { width: 10px; height: 10px; border-radius: 50%; background: #888; flex: none; }
 .conn.ok { background: #5be37d; box-shadow: 0 0 8px #5be37d; }
 .conn.demo { background: #ffc94a; box-shadow: 0 0 8px #ffc94a; }
