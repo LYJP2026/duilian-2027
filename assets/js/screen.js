@@ -9,7 +9,8 @@
   const S = {
     phase: null, round: null, state: null, couplets: [], counts: {}, total: 0,
     boardSig: "", slotInit: false, slotDone: new Set(),
-    spotIdx: -1, voteTimer: null, resultToken: 0, carousel: null, winRendered: false,
+    spotIdx: -1, voteTimer: null, resultToken: 0, winRendered: false,
+    opened: new Set(), stamps: {}, // 轮播：已开门的桌、各桌盖的印章（仅本机，本轮有效）
   };
 
   /* ---------- 舞台缩放 ---------- */
@@ -199,7 +200,7 @@
 
   /* ---------- 浮层 ---------- */
   function openOverlay(html) { const ov = $("#overlay"); ov.hidden = false; $("#ovStage").innerHTML = html; }
-  function closeOverlay() { $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; S.spotIdx = -1; S.winRendered = false; body.classList.remove("spot-open"); }
+  function closeOverlay() { $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; $("#ovStage").classList.remove("closed", "opening"); S.spotIdx = -1; S.winRendered = false; body.classList.remove("spot-open"); }
 
   /* 聚焦某一桌 */
   function openSpot(i) {
@@ -210,6 +211,8 @@
     S.spotSig = JSON.stringify(c);
     body.classList.add("spot-open"); // 放大时隐藏底部控制台，避免挡住「编辑日语」等按钮
     const v = S.counts[c.table_no] || 0;
+    // 展示阶段：第一次放大时门是关着的，按空格 / 点门 / 「开门」按钮开门
+    const closed = S.phase === "display" && !S.opened.has(c.table_no);
     openOverlay(`
       <div class="spot">
         <div class="spot-gate"><div class="col-tag">${c.table_no}号桌<small>${U.tblJa(c.table_no)}</small></div>${U.gateHTML(c)}</div>
@@ -217,16 +220,22 @@
           <div class="spot-zh">${esc(c.hengpi)}<small>${esc(c.shang)}<br>${esc(c.xia)}</small></div>
           ${U.washiHTML(c)}
         </div>
+        <div class="open-hint">按 <kbd>空格键</kbd> 开门<small>スペースキーで開門</small></div>
       </div>
+      <div class="stamps">${(S.stamps[c.table_no] || []).map((m) => stampHTML(m)).join("")}</div>
       ${S.phase === "voting" ? `<div class="spot-votes">${v}<small>票 / 票数</small></div>` : ""}
       <button class="spot-nav prev" data-act="prev">‹</button>
       <button class="spot-nav next" data-act="next">›</button>
       <div class="spot-tools">
+        <button data-act="open" class="open-btn">🚪 开门</button>
+        <span class="stamp-btns">${STAMPS.map((m, k) => `<button data-stamp="${m.ch}" title="${m.ja}（键盘 ${k + 1}）">${m.ch}</button>`).join("")}<button data-act="unstamp" title="撤销最后一个印章 / 最後のはんこを取り消す">↺</button></span>
         <button data-act="edit">✎ 编辑日语</button>
         ${CFG.AUTO_TRANSLATE && API.mode !== "demo" ? `<button data-act="tr">🈂 自动意译</button>` : ""}
         <button data-act="del">🗑 删除此作品</button>
         <button data-act="close">✕ 关闭 (Esc)</button>
       </div>`);
+    $("#ovStage").classList.remove("opening");
+    $("#ovStage").classList.toggle("closed", closed);
     U.observeFit($("#ovStage .gate"));
     const w = $("#ovStage .spot-washi .washi-text");
     if (w) requestAnimationFrame(() => U.fitBlock(w, 40, 18));
@@ -235,9 +244,13 @@
   $("#overlay").addEventListener("click", async (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (S.spotIdx < 0) return;
-    stopCarousel();
+    const sb = e.target.closest("[data-stamp]");
+    if (sb) return addStamp(sb.dataset.stamp);
+    if (!act && $("#ovStage").classList.contains("closed") && e.target.closest(".spot-gate")) return openDoor();
     if (!act) { if (e.target.id === "overlay" || e.target.classList.contains("spot")) closeOverlay(); return; }
     const c = S.couplets[S.spotIdx];
+    if (act === "open") return openDoor();
+    if (act === "unstamp") return removeStamp();
     if (act === "prev") openSpot(S.spotIdx - 1);
     else if (act === "next") openSpot(S.spotIdx + 1);
     else if (act === "close") closeOverlay();
@@ -249,17 +262,64 @@
     }
   });
 
-  /* 自动轮播 */
-  function stopCarousel() { if (S.carousel) { clearInterval(S.carousel); S.carousel = null; $("#btnCarousel").textContent = "▶ 自动轮播作品"; } }
+  /* 轮播作品：从第 1 桌开始放大，之后用 ‹ › 按钮或键盘 ←/→ 手动翻页 */
   $("#btnCarousel").onclick = () => {
-    if (S.carousel) return stopCarousel();
     if (!BOARD_PHASES.slice(0, 2).includes(S.phase)) return U.toast("展示或投票阶段才能轮播");
     if (!S.couplets.length) return U.toast("本轮还没有提交的作品，无法轮播", true);
-    let i = S.spotIdx < 0 ? 0 : S.spotIdx + 1;
-    openSpot(i);
-    S.carousel = setInterval(() => openSpot(++i), 9000);
-    $("#btnCarousel").textContent = "⏸ 停止轮播";
+    $("#ctrlMore").hidden = true;
+    openSpot(S.spotIdx < 0 ? 0 : S.spotIdx);
   };
+
+  /* 开门：门扇打开、对联从上往下展开、和纸飘入 */
+  function openDoor() {
+    const st = $("#ovStage");
+    if (S.spotIdx < 0 || !st.classList.contains("closed")) return;
+    const c = S.couplets[S.spotIdx]; if (!c) return;
+    S.opened.add(c.table_no);
+    st.classList.remove("closed"); st.classList.add("opening");
+    SFX.drum(1); setTimeout(() => SFX.drum(0.8), 220); setTimeout(() => SFX.gong(0.8), 900);
+    const g = $("#ovStage .spot-gate .doors");
+    if (g) setTimeout(() => {
+      const r = g.getBoundingClientRect();
+      FX.burstAt(r.left + r.width / 2, r.top + r.height * 0.4);
+      setTimeout(() => FX.burstAt(r.left + r.width * 0.2, r.top + r.height * 0.2), 250);
+      setTimeout(() => FX.burstAt(r.left + r.width * 0.8, r.top + r.height * 0.2), 450);
+    }, 700);
+  }
+
+  /* 主持人印章 */
+  const STAMPS = [
+    { ch: "妙", ja: "妙（お見事）" },
+    { ch: "绝", ja: "絶（絶品）" },
+    { ch: "笑", ja: "笑（面白い）" },
+    { ch: "赞", ja: "賛（最高）" },
+  ];
+  function stampHTML(m, fresh) {
+    return `<div class="seal${fresh ? " new" : ""}" style="left:${m.x}px;top:${m.y}px;--r:${m.r}deg">${esc(m.ch)}</div>`;
+  }
+  function addStamp(ch) {
+    if (S.spotIdx < 0 || $("#ovStage").classList.contains("closed")) return;
+    const c = S.couplets[S.spotIdx]; if (!c) return;
+    const list = (S.stamps[c.table_no] = S.stamps[c.table_no] || []);
+    // 印章盖在门和和纸的边角，尽量不挡住对联文字（依次使用下列位置，稍微随机偏移）
+    const SLOTS = [[905, 235], [1640, 245], [930, 865], [1500, 880], [1270, 170], [1215, 900], [250, 240], [830, 990]];
+    const [bx, by] = SLOTS[list.length % SLOTS.length];
+    const m = { ch, x: Math.round(bx + Math.random() * 40 - 20), y: Math.round(by + Math.random() * 40 - 20), r: Math.round(Math.random() * 36 - 18) };
+    list.push(m);
+    const box = $("#ovStage .stamps");
+    if (box) box.insertAdjacentHTML("beforeend", stampHTML(m, true));
+    setTimeout(() => {
+      SFX.drum(0.9); SFX.crack(0.5);
+      const sp = $("#ovStage .spot"); if (sp) { sp.classList.remove("shake"); void sp.offsetWidth; sp.classList.add("shake"); }
+    }, 230);
+  }
+  function removeStamp() {
+    const c = S.couplets[S.spotIdx]; if (!c) return;
+    const list = S.stamps[c.table_no] || [];
+    if (!list.length) return;
+    list.pop();
+    const last = $("#ovStage .stamps .seal:last-child"); if (last) last.remove();
+  }
 
   /* ---------- 揭晓 ---------- */
   function ranking(counts) {
@@ -267,7 +327,6 @@
   }
   async function showResult(animated) {
     const token = ++S.resultToken;
-    stopCarousel();
     let counts = S.counts;
     try { counts = await API.getVoteCounts(); } catch (e) {}
     if (token !== S.resultToken) return;
@@ -345,6 +404,7 @@
     const st = snap.state, prev = S.phase;
     if (S.round !== null && st.round !== S.round) {
       S.slotDone = new Set(); S.slotInit = false; S.boardSig = ""; S.counts = {}; S.total = 0;
+      S.opened = new Set(); S.stamps = {};
       $("#slots").innerHTML = ""; closeOverlay(); FX.celebrate(false); S.resultToken++;
     }
     S.round = st.round; S.state = st; S.couplets = snap.couplets;
@@ -358,7 +418,6 @@
       if (prev === "result" || prev === "ended") { if (!["result", "ended"].includes(st.phase)) { closeOverlay(); FX.celebrate(false); S.resultToken++; } }
       if (st.phase !== "voting") stopVotes();
       if (!BOARD_PHASES.includes(st.phase) && S.spotIdx >= 0) closeOverlay();
-      if (!["display", "voting"].includes(st.phase)) stopCarousel();
     }
     if (st.phase === "submit") renderSlots();
     if (BOARD_PHASES.includes(st.phase)) {
@@ -447,9 +506,12 @@
     if (!$("#modal").hidden || (e.target && e.target.matches && e.target.matches("input,textarea"))) return;
     if (e.key === "f" || e.key === "F") toggleFull();
     else if (e.key === "m" || e.key === "M") { SFX.toggle(); syncMute(); }
-    else if (e.key === "Escape" && S.spotIdx >= 0) { stopCarousel(); closeOverlay(); }
-    else if (e.key === "ArrowRight" && S.spotIdx >= 0) { stopCarousel(); openSpot(S.spotIdx + 1); }
-    else if (e.key === "ArrowLeft" && S.spotIdx >= 0) { stopCarousel(); openSpot(S.spotIdx - 1); }
+    else if (e.key === " " && S.spotIdx >= 0) { e.preventDefault(); openDoor(); }
+    else if (/^[1-4]$/.test(e.key) && S.spotIdx >= 0) addStamp(STAMPS[Number(e.key) - 1].ch);
+    else if (e.key === "Backspace" && S.spotIdx >= 0) { e.preventDefault(); removeStamp(); }
+    else if (e.key === "Escape" && S.spotIdx >= 0) closeOverlay();
+    else if (e.key === "ArrowRight" && S.spotIdx >= 0) openSpot(S.spotIdx + 1);
+    else if (e.key === "ArrowLeft" && S.spotIdx >= 0) openSpot(S.spotIdx - 1);
   });
 
   /* ---------- 日语意译 ---------- */

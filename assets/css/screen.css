@@ -267,3 +267,47 @@ body.spot-open .ctrl { opacity: 0 !important; pointer-events: none; transform: t
 body.spot-open .spot-tools { bottom: 40px; }
 
 /* 底部约 110px 留给主持人控制台，内容不会被挡住 */
+
+/* ---------------- 轮播：开门仪式 ---------------- */
+#ovStage .spot-gate .doors { overflow: hidden; }
+#ovStage .spot-gate .leaf { transition: transform 1.4s cubic-bezier(.3, .1, .2, 1); }
+#ovStage .spot-gate .strip { transition: transform 1.1s cubic-bezier(.3, .9, .3, 1) .55s; }
+#ovStage .spot-gate .doors::before { content: ""; position: absolute; inset: 3% 3% 0; background: radial-gradient(ellipse at 50% 45%, #fff6d0 0%, #ffd36a 30%, rgba(255, 160, 40, .5) 60%, transparent 80%); opacity: 0; transition: opacity 1s ease .3s; }
+#ovStage .open-hint { display: none; }
+/* 关门状态：门扇关着、对联卷起、和纸未出现 */
+#ovStage.closed .spot-gate .strip { transform: scaleY(.035); }
+#ovStage.closed .spot-washi { visibility: hidden; }
+#ovStage.closed .spot-gate { cursor: pointer; }
+#ovStage.closed .open-hint {
+  display: block; position: absolute; left: calc(50% + 350px); top: 50%; width: 760px; transform: translate(-50%, -50%);
+  text-align: center; font: 400 76px/1.3 var(--font-brush); color: var(--gold-200); text-shadow: 0 0 24px rgba(255, 200, 80, .6);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+#ovStage .open-hint kbd { display: inline-block; padding: 0 .3em; border: 3px solid var(--gold-400); border-radius: 12px; font: 700 .75em/1.3 var(--font-ui); background: rgba(60, 4, 6, .6); }
+#ovStage .open-hint small { display: block; font: 700 34px/1.4 var(--font-ja); color: var(--gold-300); }
+#ovStage .open-btn { display: none; }
+#ovStage.closed .open-btn { display: inline-block; background: linear-gradient(180deg, #fff3c9, #f8cf63); color: var(--red-800); border-color: #fff3c9; }
+#ovStage.closed .stamp-btns { display: none; }
+/* 开门后（及投票阶段）门扇保持打开 */
+#ovStage:not(.closed) .spot-gate .leaf.left { transform: rotateY(96deg); }
+#ovStage:not(.closed) .spot-gate .leaf.right { transform: rotateY(-96deg); }
+#ovStage:not(.closed) .spot-gate .doors::before { opacity: 1; }
+#ovStage.opening .spot-washi { animation: washiIn .9s 1.3s cubic-bezier(.3, 1.5, .5, 1) both; }
+
+/* ---------------- 轮播：主持人印章 ---------------- */
+.stamps { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.seal {
+  position: absolute; width: 170px; height: 170px; margin: -85px 0 0 -85px; transform: rotate(var(--r, 0deg));
+  display: grid; place-items: center; border-radius: 16px;
+  background: radial-gradient(circle at 30% 25%, #e8352d, #b3121a 70%);
+  border: 7px double #ffe9b0; box-shadow: 0 6px 18px rgba(40, 0, 0, .55), inset 0 0 0 3px #b3121a;
+  font: 400 118px/1 var(--font-brush); color: #fff3d6; text-shadow: 0 2px 0 rgba(80, 0, 0, .5);
+  opacity: .93;
+}
+.seal.new { animation: sealIn .35s cubic-bezier(.5, 0, .7, .4) both; }
+@keyframes sealIn { from { opacity: 0; transform: rotate(var(--r, 0deg)) scale(3); } 80% { opacity: .95; transform: rotate(var(--r, 0deg)) scale(.92); } to { opacity: .93; transform: rotate(var(--r, 0deg)) scale(1); } }
+.spot.shake { animation: shake .35s ease; }
+@keyframes shake { 20% { transform: translate(-8px, 4px); } 40% { transform: translate(7px, -5px); } 60% { transform: translate(-5px, 3px); } 80% { transform: translate(3px, -2px); } }
+.stamp-btns { display: flex; gap: 8px; padding: 0 6px; }
+.spot-tools .stamp-btns button { width: 56px; padding: 0; font: 400 32px/52px var(--font-brush); color: #fff3d6; background: radial-gradient(circle at 30% 25%, #e8352d, #b3121a 70%); border: 3px double #ffe9b0; border-radius: 10px; }
+.spot-tools .stamp-btns button[data-act="unstamp"] { font: 700 26px/52px var(--font-ui); background: rgba(60, 4, 6, .7); border: 2px solid var(--gold-500); color: var(--gold-200); }
