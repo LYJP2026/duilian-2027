@@ -304,7 +304,37 @@
     ["才望子能量 充电完成！", "サイボウズ・パワー充填完了！"],
     ["建议立即收藏这副对联！", "この対聯、保存をおすすめします！"],
     ["文采飞扬，AI 羊为你点赞！", "AIヒツジもいいね！を押しました！"],
+    ["灵感浓度超标，已自动备份！", "ひらめき濃度オーバー、自動バックアップ済み！"],
+    ["本 AI 读完后，咩～地笑了出来", "読んだAIヒツジ、思わず「メェ〜」と笑いました"],
+    ["已加入 AI 羊的私人收藏夹 ★", "AIヒツジのお気に入りに追加しました ★"],
+    ["检测到加薪的气息……", "昇給の気配を検出しました……"],
+    ["春节气氛 +999！", "お正月ムード +999！"],
+    ["这一桌的默契，满格信号！", "このテーブルの息の合い方、電波フル！"],
+    ["推荐指数：五颗星 ★★★★★", "おすすめ度：★★★★★"],
+    ["正在申请把它贴到公司大门上…", "会社の玄関に貼る申請を送信中…"],
+    ["AI 羊的电路板都被感动了！", "AIヒツジの回路が感動しています！"],
+    ["吉祥话浓度：超出测量范围！", "縁起の良さ：測定範囲を超えました！"],
+    ["团队合作值 已达上限！", "チームワーク値、上限に到達！"],
+    ["检测到才华，正在疯狂鼓掌 👏", "才能を検出、ただいま全力で拍手中 👏"],
+    ["此对联已通过 AI 羊的笑容测试 ✓", "AIヒツジの笑顔テストに合格しました ✓"],
+    ["新年好运 正在下载… 下载完成！", "新年の幸運をダウンロード中… 完了！"],
+    ["建议作为明年年会的标语！", "来年の年会スローガンにおすすめです！"],
+    ["羊气冲天，好运连连！", "羊パワー全開、幸運が止まりません！"],
   ];
+  // 每桌的一句话：本轮内不重复（打乱顺序依次分配；同一桌再次开门时保持同一句）。刷新页面后也能记住
+  function commentFor(table) {
+    const K = "dlbbk-ai-comments";
+    let d = U.store.get(K, null);
+    if (!d || d.round !== S.round) d = { round: S.round, map: {} };
+    if (d.map[table] == null) {
+      const used = new Set(Object.values(d.map));
+      let pool = AI_COMMENTS.map((_, i) => i).filter((i) => !used.has(i));
+      if (!pool.length) pool = AI_COMMENTS.map((_, i) => i); // 桌数多于句子数时才会重复
+      d.map[table] = pool[Math.floor(Math.random() * pool.length)];
+      U.store.set(K, d);
+    }
+    return AI_COMMENTS[d.map[table]] || AI_COMMENTS[0];
+  }
   function clearAiTimers() { (S.aiTimers || []).forEach(clearTimeout); S.aiTimers = []; }
   function later(ms, fn) { (S.aiTimers = S.aiTimers || []).push(setTimeout(fn, ms)); }
   // 在 AI 对话框里逐字打出一行（中文 + 日文）
@@ -352,7 +382,7 @@
       }
     });
     later(4700, () => aiType(`横批 ${h}字 ✓ 解析完成！`, "解析完了！", "ok"));
-    const cm = AI_COMMENTS[Math.floor(Math.random() * AI_COMMENTS.length)];
+    const cm = commentFor(c.table_no);
     later(5600, () => { SFX.beep(); aiType(cm[0], cm[1], "hot"); });
     // 解说结束后不自动切换：主持人按空格或「和訳へ」按钮再显示和纸
     later(7000, () => { const ls = $("#ovStage .ai-lines"); if (ls) ls.insertAdjacentHTML("beforeend", `<div class="ai-next">▶ 按 空格键 查看日语意译<small>スペースキーで和訳へ</small></div>`); });
