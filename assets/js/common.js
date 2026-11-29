@@ -29,6 +29,8 @@
   U.len = (t) => Array.from(U.clean(t)).length;
   U.chars = (t) => Array.from(U.clean(t));
   U.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // 日语桌号：テーブル①（1〜20 用圆圈数字）
+  U.tblJa = (n) => { n = +n; return "テーブル" + (n >= 1 && n <= 20 ? String.fromCharCode(0x2460 + n - 1) : n); };
 
   U.baseUrl = function () {
     const cfg = (window.APP_CONFIG || {}).PUBLIC_BASE_URL;

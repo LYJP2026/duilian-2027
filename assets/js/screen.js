@@ -89,7 +89,7 @@
         const el = document.createElement("div");
         el.className = "slot hidden-content"; el.dataset.t = t;
         el.innerHTML = `<div class="gate-holder">${U.gateHTML({ table_no: t, hengpi: `${t}号桌`, shang: "", xia: "" })}<div class="stamp">已提交<small>投稿済</small></div></div>
-          <div class="label">${t}号桌<small>${t}卓</small></div>`;
+          <div class="label">${t}号桌<small>${U.tblJa(t)}</small></div>`;
         wrap.appendChild(el);
         U.observeFit(el.querySelector(".gate"));
       }
@@ -134,7 +134,7 @@
     const colW = boardLayout(list.length);
     board.innerHTML = list.map((c, i) => `
       <div class="col${reveal ? " reveal" : ""}" data-i="${i}" data-t="${c.table_no}" style="--d:${(i * 0.35).toFixed(2)}s">
-        <div class="col-tag">${c.table_no}号桌<small>${c.table_no}卓</small></div>
+        <div class="col-tag">${c.table_no}号桌<small>${U.tblJa(c.table_no)}</small></div>
         <div class="col-gate">${U.gateHTML(c)}</div>
         <div class="washi col-washi">${U.washiHTML(c)}</div>
         <div class="col-bar"><span class="crown">👑</span><div class="bar-track"></div><div class="bar-fill"></div><div class="bar-num">0</div></div>
@@ -200,7 +200,7 @@
     const v = S.counts[c.table_no] || 0;
     openOverlay(`
       <div class="spot">
-        <div class="spot-gate"><div class="col-tag">${c.table_no}号桌<small>${c.table_no}卓</small></div>${U.gateHTML(c)}</div>
+        <div class="spot-gate"><div class="col-tag">${c.table_no}号桌<small>${U.tblJa(c.table_no)}</small></div>${U.gateHTML(c)}</div>
         <div class="washi spot-washi">
           <div class="spot-zh">${esc(c.hengpi)}<small>${esc(c.shang)}<br>${esc(c.xia)}</small></div>
           ${U.washiHTML(c)}
@@ -294,13 +294,13 @@
         <div class="rays"></div>
         <div class="win-banner">
           <div class="t gold-shimmer">${n > 1 ? "并列冠军" : "冠军"} · ${tables}</div>
-          <div class="s">${n > 1 ? "同率優勝" : "優勝"} ${winners.map((w) => w.c.table_no + "卓").join("・")} — ${winners[0].v} 票</div>
+          <div class="s">${n > 1 ? "同率優勝" : "優勝"} ${winners.map((w) => U.tblJa(w.c.table_no)).join("・")} — ${winners[0].v} 票</div>
         </div>
         <div class="win-gates" style="--wg-h:${gh}px;--wg-w:${gw}px">
           ${winners.map((w, i) => `
             <div class="win-item" style="animation-delay:${0.2 + i * 0.25}s">
               <div class="win-gate">${U.gateHTML(w.c, { winner: true, logo: true })}</div>
-              <div class="win-meta">${w.c.table_no}号桌 <small>${w.c.table_no}卓</small> 🏆 ${w.v} 票</div>
+              <div class="win-meta">${w.c.table_no}号桌 <small>${U.tblJa(w.c.table_no)}</small> 🏆 ${w.v} 票</div>
               ${n === 1 ? `<div class="washi win-washi">${U.washiHTML(w.c)}</div>` : ""}
             </div>`).join("")}
         </div>

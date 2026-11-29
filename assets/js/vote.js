@@ -11,7 +11,7 @@
     const ja = [c.ja_hengpi && `「${c.ja_hengpi}」`, c.ja_shang, c.ja_xia].filter(Boolean).map(esc).join("<br>");
     return `
       <button class="vcard${S.sel === c.table_no ? " sel" : ""}" data-t="${c.table_no}" ${selectable ? "" : "disabled"}>
-        <div class="no">${c.table_no}<small>${c.table_no}卓</small></div>
+        <div class="no"><b>${c.table_no}</b><small>${U.tblJa(c.table_no)}</small></div>
         <div>
           <div class="hp">${esc(c.hengpi)}</div>
           <div class="ln">${esc(c.shang)}<br>${esc(c.xia)}</div>
@@ -82,8 +82,8 @@
     if (!S.sel) { btn.disabled = true; btn.innerHTML = `请选择一幅作品<small>作品を選んでください</small>`; return; }
     btn.disabled = S.busy || S.sel === S.mine;
     btn.innerHTML = S.sel === S.mine
-      ? `已投给${S.sel}号桌 ✓<small>${S.sel}卓に投票済み</small>`
-      : `${S.mine ? "改投" : "投给"}${S.sel}号桌<small>${S.sel}卓に${S.mine ? "変更する" : "投票する"}</small>`;
+      ? `已投给${S.sel}号桌 ✓<small>${U.tblJa(S.sel)}に投票済み</small>`
+      : `${S.mine ? "改投" : "投给"}${S.sel}号桌<small>${U.tblJa(S.sel)}に${S.mine ? "変更する" : "投票する"}</small>`;
   }
   btn.onclick = async () => {
     if (!S.sel || S.busy) return;
