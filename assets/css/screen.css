@@ -272,7 +272,13 @@ body.spot-open .spot-tools { bottom: 40px; }
 #ovStage .spot-gate .doors { overflow: hidden; }
 #ovStage .spot-gate .leaf { transition: transform 1.4s cubic-bezier(.3, .1, .2, 1); }
 #ovStage .spot-gate .strip { transition: transform 3s cubic-bezier(.35, .45, .35, 1) .6s; } /* 对联展开速度：3 秒 */
-#ovStage .spot-gate .doors::before { content: ""; position: absolute; inset: 3% 3% 0; background: radial-gradient(ellipse at 50% 45%, #fff6d0 0%, #ffd36a 30%, rgba(255, 160, 40, .5) 60%, transparent 80%); opacity: 0; transition: opacity 1s ease .3s; }
+/* 门后：AI 科技感的蓝色光与网格 */
+#ovStage .spot-gate .doors::before { content: ""; position: absolute; inset: 3% 3% 0; opacity: 0; transition: opacity 1s ease .3s;
+  background:
+    repeating-linear-gradient(0deg, rgba(94, 240, 255, .18) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgba(94, 240, 255, .18) 0 1px, transparent 1px 26px),
+    radial-gradient(ellipse at 50% 70%, #b8f8ff 0%, #3fc8ff 25%, #1450b8 55%, #061235 85%); }
+#ovStage .spot-gate .leaf { z-index: 2; }
 #ovStage .open-hint { display: none; }
 /* 关门状态：门扇关着、对联卷起、和纸未出现 */
 #ovStage.closed .spot-gate .strip { transform: scaleY(.035); }
@@ -292,7 +298,55 @@ body.spot-open .spot-tools { bottom: 40px; }
 #ovStage:not(.closed) .spot-gate .leaf.left { transform: rotateY(96deg); }
 #ovStage:not(.closed) .spot-gate .leaf.right { transform: rotateY(-96deg); }
 #ovStage:not(.closed) .spot-gate .doors::before { opacity: 1; }
-#ovStage.opening .spot-washi { animation: washiIn .9s 3.4s cubic-bezier(.3, 1.5, .5, 1) both; }
+/* AI 解说期间先藏起和纸，解说结束后飘入 */
+#ovStage.opening:not(.ai-done) .spot-washi { visibility: hidden; }
+#ovStage.ai-done .spot-washi { animation: washiIn .9s cubic-bezier(.3, 1.5, .5, 1) both; }
+
+/* ---------------- 轮播：AI 羊 ---------------- */
+.ai-sheep { display: none; }
+#ovStage .ai-sheep { display: block; position: absolute; left: 50%; bottom: 0; width: 74%; transform: translateX(-50%); z-index: 1; filter: drop-shadow(0 0 18px rgba(94, 240, 255, .7)); }
+#ovStage.closed .ai-sheep { visibility: hidden; }
+#ovStage.opening .ai-sheep { animation: sheepRise 1s .7s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes sheepRise { from { transform: translate(-50%, 110%); } }
+.ai-sheep .ai-eye { animation: eyeScan 1.6s ease-in-out infinite alternate; }
+@keyframes eyeScan { to { transform: translateX(52px); } }
+.ai-sheep .ai-ant { animation: pulse 1s ease-in-out infinite; }
+
+/* 扫描光束 + 取景框（只在 AI 解说期间出现） */
+.scan-beam, .scan-frame { display: none; }
+#ovStage.opening:not(.ai-done) .scan-frame, #ovStage.opening:not(.ai-done) .scan-beam { display: block; }
+.scan-beam { position: absolute; left: -3%; right: -3%; top: 0; height: 14px; z-index: 5; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(94, 240, 255, .95) 45%, #fff 50%, rgba(94, 240, 255, .95) 55%, transparent);
+  box-shadow: 0 0 30px 10px rgba(94, 240, 255, .55); animation: scanDown 3s .6s linear both; }
+@keyframes scanDown { 0% { top: 0; opacity: 0; } 5% { opacity: 1; } 95% { opacity: 1; } 100% { top: calc(100% - 14px); opacity: 0; } }
+.scan-frame { position: absolute; inset: -10px; z-index: 5; pointer-events: none; animation: pulse 1.2s ease-in-out infinite;
+  --c: rgba(94, 240, 255, .95);
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 60px 5px, linear-gradient(var(--c), var(--c)) 0 0 / 5px 60px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 60px 5px, linear-gradient(var(--c), var(--c)) 100% 0 / 5px 60px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 60px 5px, linear-gradient(var(--c), var(--c)) 0 100% / 5px 60px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 60px 5px, linear-gradient(var(--c), var(--c)) 100% 100% / 5px 60px;
+  background-repeat: no-repeat; }
+
+/* AI 对话框（和纸的位置） */
+.ai-chat { display: none; }
+#ovStage.opening:not(.ai-done) .ai-chat {
+  display: block; position: absolute; left: calc(50% + 350px); top: 50%; width: 760px; transform: translate(-50%, -50%);
+  padding: 28px 34px 32px; border-radius: 22px; background: rgba(6, 16, 44, .88); border: 2px solid rgba(94, 240, 255, .8);
+  box-shadow: 0 0 40px rgba(94, 240, 255, .35), inset 0 0 30px rgba(94, 240, 255, .12);
+  font-family: var(--font-ui); color: #e8fbff; animation: chatIn .5s .5s cubic-bezier(.3, 1.4, .5, 1) both;
+}
+@keyframes chatIn { from { opacity: 0; transform: translate(-50%, -40%) scale(.9); } }
+.ai-head { display: flex; align-items: center; gap: 12px; font: 800 28px/1 var(--font-ui); color: #5ef0ff; letter-spacing: .05em; padding-bottom: 16px; margin-bottom: 10px; border-bottom: 1px solid rgba(94, 240, 255, .35); }
+.ai-head small { font: 700 20px/1 var(--font-ja); color: rgba(94, 240, 255, .7); }
+.ai-dot { width: 14px; height: 14px; border-radius: 50%; background: #5ef0ff; box-shadow: 0 0 12px #5ef0ff; animation: pulse 1s ease-in-out infinite; }
+.ai-line { margin-top: 16px; }
+.ai-line .zh { display: block; font: 700 34px/1.35 var(--font-ui); }
+.ai-line .ja { display: block; margin-top: 4px; font: 600 22px/1.4 var(--font-ja); color: #9fe9f7; }
+.ai-line.ok .zh { color: #8dffb0; }
+.ai-line.warn .zh { color: #ffd36a; }
+.ai-line.hot .zh { color: #ffe39a; font-size: 40px; text-shadow: 0 0 16px rgba(255, 200, 80, .6); }
+.ai-line.typing .zh::after { content: "▍"; color: #5ef0ff; animation: pulse .8s steps(1) infinite; }
 
 /* ---------------- 轮播：主持人印章 ---------------- */
 .stamps { position: absolute; inset: 0; pointer-events: none; z-index: 6; }

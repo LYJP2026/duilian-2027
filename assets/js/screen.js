@@ -200,7 +200,7 @@
 
   /* ---------- 浮层 ---------- */
   function openOverlay(html) { const ov = $("#overlay"); ov.hidden = false; $("#ovStage").innerHTML = html; }
-  function closeOverlay() { $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; $("#ovStage").classList.remove("closed", "opening"); S.spotIdx = -1; S.winRendered = false; body.classList.remove("spot-open"); }
+  function closeOverlay() { clearAiTimers(); $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; $("#ovStage").classList.remove("closed", "opening", "ai-done"); S.spotIdx = -1; S.winRendered = false; body.classList.remove("spot-open"); }
 
   /* 聚焦某一桌 */
   function openSpot(i) {
@@ -221,6 +221,7 @@
           ${U.washiHTML(c)}
         </div>
         <div class="open-hint">按 <kbd>空格键</kbd> 开门<small>スペースキーで開門</small></div>
+        <div class="ai-chat"><div class="ai-head"><span class="ai-dot"></span>AI羊 · 智能解析<small>AIヒツジ</small></div><div class="ai-lines"></div></div>
       </div>
       <div class="stamps">${(S.stamps[c.table_no] || []).map((m) => stampHTML(m)).join("")}</div>
       ${S.phase === "voting" ? `<div class="spot-votes">${v}<small>票 / 票数</small></div>` : ""}
@@ -234,8 +235,13 @@
         <button data-act="del">🗑 删除此作品</button>
         <button data-act="close">✕ 关闭 (Esc)</button>
       </div>`);
-    $("#ovStage").classList.remove("opening");
+    clearAiTimers();
+    $("#ovStage").classList.remove("opening", "ai-done");
     $("#ovStage").classList.toggle("closed", closed);
+    // 门后的 AI 羊、扫描光束与取景框
+    const doors = $("#ovStage .spot-gate .doors"), gb = $("#ovStage .spot-gate .gate-body");
+    if (doors) doors.insertAdjacentHTML("beforeend", AI_SHEEP_SVG);
+    if (gb) gb.insertAdjacentHTML("beforeend", `<div class="scan-frame"></div><div class="scan-beam"></div>`);
     U.observeFit($("#ovStage .gate"));
     const w = $("#ovStage .spot-washi .washi-text");
     if (w) requestAnimationFrame(() => U.fitBlock(w, 40, 18));
@@ -270,21 +276,90 @@
     openSpot(S.spotIdx < 0 ? 0 : S.spotIdx);
   };
 
-  /* 开门：门扇打开、对联从上往下展开、和纸飘入 */
+  /* 开门：门扇打开 → AI 羊登场 → 光束扫描、对联展开 → AI 羊打字解说 → 和纸飘入 */
+  const AI_SHEEP_SVG = `<svg class="ai-sheep" viewBox="0 0 200 240" aria-hidden="true">
+    <line x1="100" y1="34" x2="100" y2="10" stroke="#9fb4c8" stroke-width="4"/><circle class="ai-ant" cx="100" cy="9" r="8" fill="#5ef0ff"/>
+    <g fill="#fffaf0" stroke="#e6dccb" stroke-width="2">
+      <circle cx="62" cy="62" r="24"/><circle cx="88" cy="46" r="26"/><circle cx="114" cy="46" r="26"/><circle cx="140" cy="62" r="24"/>
+      <ellipse cx="100" cy="206" rx="78" ry="44"/><circle cx="40" cy="190" r="24"/><circle cx="160" cy="190" r="24"/>
+    </g>
+    <g fill="none" stroke="#b07a3a" stroke-width="9" stroke-linecap="round"><path d="M46 92 q-24 -6 -22 18 q2 18 20 12"/><path d="M154 92 q24 -6 22 18 q-2 18 -20 12"/></g>
+    <ellipse cx="30" cy="124" rx="16" ry="9" fill="#f6c4c0" transform="rotate(-20 30 124)"/><ellipse cx="170" cy="124" rx="16" ry="9" fill="#f6c4c0" transform="rotate(20 170 124)"/>
+    <ellipse cx="100" cy="124" rx="56" ry="54" fill="#fde7d3"/>
+    <rect x="50" y="98" width="100" height="34" rx="17" fill="#0b1b3d" stroke="#5ef0ff" stroke-width="3"/>
+    <rect class="ai-eye" x="62" y="110" width="24" height="10" rx="5" fill="#5ef0ff"/>
+    <path d="M86 152 q14 12 28 0" fill="none" stroke="#a0524a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="70" cy="150" r="7" fill="#f8b4b0" opacity=".7"/><circle cx="130" cy="150" r="7" fill="#f8b4b0" opacity=".7"/>
+    <rect x="70" y="186" width="60" height="34" rx="8" fill="#0b1b3d" stroke="#5ef0ff" stroke-width="2.5"/>
+    <text x="100" y="210" text-anchor="middle" font-size="20" font-weight="800" fill="#5ef0ff" font-family="Arial, sans-serif">AI</text>
+  </svg>`;
+  const AI_COMMENTS = [
+    ["检测到满满的团队精神！", "チームワーク反応を検出しました！"],
+    ["喜气指数：MAX！", "おめでた指数：MAX！"],
+    ["这份创意，AI 也自愧不如！", "このセンス、AIにはマネできません！"],
+    ["羊年好运 加载完成 100%", "羊年の幸運、ロード完了 100%"],
+    ["警告：欢乐浓度过高！", "警告：笑いのレベルが高すぎます！"],
+    ["才望子能量 充电完成！", "サイボウズ・パワー充填完了！"],
+    ["建议立即收藏这副对联！", "この対聯、保存をおすすめします！"],
+    ["文采飞扬，AI 羊为你点赞！", "AIヒツジもいいね！を押しました！"],
+  ];
+  function clearAiTimers() { (S.aiTimers || []).forEach(clearTimeout); S.aiTimers = []; }
+  function later(ms, fn) { (S.aiTimers = S.aiTimers || []).push(setTimeout(fn, ms)); }
+  // 在 AI 对话框里逐字打出一行（中文 + 日文）
+  function aiType(zh, ja, cls) {
+    const box = $("#ovStage .ai-lines"); if (!box) return;
+    box.querySelectorAll(".typing").forEach((x) => x.classList.remove("typing"));
+    const line = document.createElement("div");
+    line.className = "ai-line typing" + (cls ? " " + cls : "");
+    line.innerHTML = `<span class="zh"></span><small class="ja"></small>`;
+    box.appendChild(line);
+    const zs = Array.from(zh), js = Array.from(ja || "");
+    let i = 0;
+    const step = () => {
+      if (!line.isConnected) return;
+      if (i < zs.length) line.firstChild.textContent += zs[i];
+      if (i < js.length) line.lastChild.textContent += js[i];
+      if (i % 2 === 0) SFX.tick();
+      i++;
+      if (i < Math.max(zs.length, js.length)) later(32, step);
+    };
+    step();
+  }
   function openDoor() {
     const st = $("#ovStage");
     if (S.spotIdx < 0 || !st.classList.contains("closed")) return;
     const c = S.couplets[S.spotIdx]; if (!c) return;
     S.opened.add(c.table_no);
+    clearAiTimers();
     st.classList.remove("closed"); st.classList.add("opening");
-    SFX.drum(1); setTimeout(() => SFX.drum(0.8), 220); setTimeout(() => SFX.gong(0.8), 900);
-    const g = $("#ovStage .spot-gate .doors");
-    if (g) setTimeout(() => {
-      const r = g.getBoundingClientRect();
-      FX.burstAt(r.left + r.width / 2, r.top + r.height * 0.4);
-      setTimeout(() => FX.burstAt(r.left + r.width * 0.2, r.top + r.height * 0.2), 250);
-      setTimeout(() => FX.burstAt(r.left + r.width * 0.8, r.top + r.height * 0.2), 450);
-    }, 700);
+    SFX.drum(1); later(220, () => SFX.drum(0.8));
+    later(500, () => SFX.boot());
+    later(700, () => aiType(`AI 羊启动… 开始扫描 ${c.table_no}号桌 的作品`, `${U.tblJa(c.table_no)}の作品をスキャン中…`));
+    later(650, () => SFX.scan(3));
+    const a = U.len(c.shang), b = U.len(c.xia), h = U.len(c.hengpi);
+    later(3700, () => {
+      SFX.beep(); SFX.gong(0.7);
+      aiType(`上联 ${a}字 · 下联 ${b}字 → ${a === b ? "✓ 字数完全对称" : "字数不同，个性十足！"}`,
+             a === b ? "字数ぴったり一致 ✓" : "字数が違う…個性的！", a === b ? "ok" : "warn");
+      const g = $("#ovStage .spot-gate .doors");
+      if (g) {
+        const r = g.getBoundingClientRect();
+        FX.burstAt(r.left + r.width / 2, r.top + r.height * 0.3);
+        later(250, () => FX.burstAt(r.left + r.width * 0.2, r.top + r.height * 0.15));
+        later(450, () => FX.burstAt(r.left + r.width * 0.8, r.top + r.height * 0.15));
+      }
+    });
+    later(4700, () => aiType(`横批 ${h}字 ✓ 解析完成！`, "解析完了！", "ok"));
+    const cm = AI_COMMENTS[Math.floor(Math.random() * AI_COMMENTS.length)];
+    later(5600, () => { SFX.beep(); aiType(cm[0], cm[1], "hot"); });
+    later(8000, () => finishAi());
+  }
+  // 结束 AI 解说：对话框收起，和纸（日语意译）飘入。解说中再按一次空格可直接跳到这里
+  function finishAi() {
+    const st = $("#ovStage");
+    if (!st.classList.contains("opening") || st.classList.contains("ai-done")) return;
+    clearAiTimers();
+    st.classList.add("ai-done");
   }
 
   /* 主持人印章 */
@@ -506,7 +581,7 @@
     if (!$("#modal").hidden || (e.target && e.target.matches && e.target.matches("input,textarea"))) return;
     if (e.key === "f" || e.key === "F") toggleFull();
     else if (e.key === "m" || e.key === "M") { SFX.toggle(); syncMute(); }
-    else if (e.key === " " && S.spotIdx >= 0) { e.preventDefault(); openDoor(); }
+    else if (e.key === " " && S.spotIdx >= 0) { e.preventDefault(); if ($("#ovStage").classList.contains("closed")) openDoor(); else finishAi(); }
     else if (/^[1-4]$/.test(e.key) && S.spotIdx >= 0) addStamp(STAMPS[Number(e.key) - 1].ch);
     else if (e.key === "Backspace" && S.spotIdx >= 0) { e.preventDefault(); removeStamp(); }
     else if (e.key === "Escape" && S.spotIdx >= 0) closeOverlay();

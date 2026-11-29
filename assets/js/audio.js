@@ -96,6 +96,29 @@
         noise(t0 + i / 18, 0.07, { freq: 260 + p * 200, type: "lowpass", q: 0.6, gain: 0.12 + p * 0.45 });
       }
     },
+    /* AI 启动音（上行电子音） */
+    boot() {
+      if (!ensure() || muted) return; const t = ctx.currentTime;
+      [523.3, 784, 1046.5, 1568].forEach((f, i) => tone(t + i * 0.08, f, 0.22, { type: "square", gain: 0.035 }));
+      tone(t + 0.34, 2093, 0.5, { gain: 0.06 });
+    },
+    /* AI 扫描音（持续的电子扫频） */
+    scan(seconds = 3) {
+      if (!ensure() || muted) return; const t = ctx.currentTime;
+      const n = Math.floor(seconds / 0.25);
+      for (let i = 0; i < n; i++) tone(t + i * 0.25, 900 + (i % 2) * 300, 0.2, { type: "sine", gain: 0.035, slideTo: 1500 + (i % 2) * 300 });
+      tone(t, 220, seconds, { type: "sawtooth", gain: 0.012, slideTo: 440 });
+    },
+    /* 打字声 */
+    tick() {
+      if (!ensure() || muted) return; const t = ctx.currentTime;
+      noise(t, 0.025, { freq: 3500 + Math.random() * 1500, q: 1.2, gain: 0.08 });
+    },
+    /* 解析完成“哔哔” */
+    beep() {
+      if (!ensure() || muted) return; const t = ctx.currentTime;
+      tone(t, 1760, 0.09, { type: "square", gain: 0.05 }); tone(t + 0.12, 2349, 0.16, { type: "square", gain: 0.05 });
+    },
     /* 胜利号角（喜庆五声音阶） */
     fanfare() {
       if (!ensure() || muted) return; const t = ctx.currentTime;
