@@ -111,6 +111,12 @@ body.phase-setup #viewSetup { top: 0; }
 .slot.done .stamp { animation: stamp .5s .25s cubic-bezier(.3, 1.6, .5, 1) forwards; }
 @keyframes stamp { to { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); } }
 .slot.hidden-content .strip span { visibility: hidden; }
+/* 征集阶段：已提交的桌可直接编辑日语（鼠标不动时隐藏，同控制台） */
+.slot .slot-ja { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 4; display: none; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #fff3c9; background: rgba(60, 4, 6, .9); color: #ffe39a; font: 700 16px/1 var(--font-ui); white-space: nowrap; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); transition: opacity .4s ease; }
+.slot .slot-ja:hover { background: var(--red-700); }
+.slot .slot-ja.has { border-color: #9be7a8; color: #c9f5d1; }
+.slot.done .slot-ja { display: block; }
+body.idle .slot .slot-ja { opacity: 0; }
 
 /* ---------------- 大门看板 ---------------- */
 .board { position: absolute; left: 40px; right: 40px; top: 6px; bottom: 110px; display: flex; justify-content: center; gap: var(--gap, 24px); }

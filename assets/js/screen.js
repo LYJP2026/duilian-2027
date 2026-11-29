@@ -88,7 +88,7 @@
       for (let t = 1; t <= n; t++) {
         const el = document.createElement("div");
         el.className = "slot hidden-content"; el.dataset.t = t;
-        el.innerHTML = `<div class="gate-holder">${U.gateHTML({ table_no: t, hengpi: `${t}号桌`, shang: "", xia: "" })}<div class="stamp">已提交<small>投稿済</small></div></div>
+        el.innerHTML = `<div class="gate-holder">${U.gateHTML({ table_no: t, hengpi: `${t}号桌`, shang: "", xia: "" })}<div class="stamp">已提交<small>投稿済</small></div><button class="slot-ja" data-t="${t}">✎ 编辑日语</button></div>
           <div class="label">${t}号桌<small>${U.tblJa(t)}</small></div>`;
         wrap.appendChild(el);
         U.observeFit(el.querySelector(".gate"));
@@ -106,11 +106,23 @@
           setTimeout(() => { const r = el.getBoundingClientRect(); FX.burstAt(r.left + r.width / 2, r.top + r.height * 0.35); }, 300);
         }
       } else if (!isDone) el.classList.remove("done");
+      // 已提交的桌：可马上人工编辑日语（已有译文时显示 ✓）
+      const c = S.couplets.find((x) => x.table_no === t);
+      const has = !!(c && (c.ja_hengpi || c.ja_shang || c.ja_xia));
+      const jb = el.querySelector(".slot-ja");
+      jb.classList.toggle("has", has);
+      jb.textContent = has ? "✓ 日语已编辑" : "✎ 编辑日语";
     });
     S.slotDone = done; S.slotInit = true;
     if (fresh) SFX.ding();
     $("#subCount").textContent = done.size;
   }
+
+  $("#slots").addEventListener("click", (e) => {
+    const b = e.target.closest(".slot-ja"); if (!b) return;
+    const c = S.couplets.find((x) => x.table_no === Number(b.dataset.t));
+    if (c) editTranslation(c);
+  });
 
   /* ---------- 大门看板 ---------- */
   function boardLayout(n) {
