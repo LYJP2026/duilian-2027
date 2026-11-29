@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a01418">
+<title>投票 · 精彩对联比比看</title>
+<link rel="icon" href="../assets/img/sheep-19.webp">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../assets/css/common.css">
+<link rel="stylesheet" href="../assets/css/mobile.css">
+</head>
+<body class="m">
+<div class="m-wrap">
+  <header class="m-hdr">
+    <img id="hdrImg" src="../assets/img/sheep-19.webp" alt="">
+    <div>
+      <h1 class="gold-text">对联比比看</h1>
+      <div class="sub">いちばん好きな対聯に投票！</div>
+      <span class="tag" id="phaseTag"></span>
+    </div>
+  </header>
+  <main id="app"><div class="state"><div class="dots"><span></span><span></span><span></span></div></div></main>
+  <div class="foot">精彩对联比比看 · 2027</div>
+</div>
+<div class="vbar" id="vbar" hidden><button class="btn-gold" id="voteBtn" disabled>请选择一幅作品<small>作品を選んでください</small></button></div>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/vote.js"></script>
+</body>
+</html>

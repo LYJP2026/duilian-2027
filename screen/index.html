@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>精彩对联比比看 · 大屏</title>
+<link rel="icon" href="../assets/img/sheep-17.webp">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../assets/css/common.css">
+<link rel="stylesheet" href="../assets/css/screen.css">
+</head>
+<body class="phase-setup">
+
+<div id="viewport">
+  <!-- ======== 主舞台 1920×1080 ======== -->
+  <div class="stage" id="stage">
+    <div class="bg-glow"></div>
+    <div class="bg-pattern cloud-pattern"></div>
+    <div class="bg-vignette"></div>
+
+    <div class="lantern" style="left:36px;top:-14px"><div class="rope"></div><div class="cap"></div><div class="body">福</div><div class="cap b"></div><div class="tassel"></div></div>
+    <div class="lantern" style="right:36px;top:-14px;animation-delay:-1.7s"><div class="rope"></div><div class="cap"></div><div class="body">春</div><div class="cap b"></div><div class="tassel"></div></div>
+    <img class="fan fan-bl" src="../assets/img/fan.webp" alt="">
+    <img class="fan fan-br" src="../assets/img/fan.webp" alt="">
+
+    <!-- 页眉 -->
+    <header class="hdr">
+      <div class="hdr-left">
+        <div class="event" id="eventName"></div>
+        <div class="phase-pill"><i></i><span id="phaseZh">准备中</span><small id="phaseJa">準備中</small></div>
+      </div>
+      <div class="hdr-center">
+        <img class="hdr-sheep l" id="hdrSheepL" src="../assets/img/sheep-14.webp" alt="">
+        <div class="hdr-title">
+          <h1 class="gold-shimmer">精彩对联比比看</h1>
+          <div class="hdr-sub">みんなで選ぶ！ 傑作「対聯」コンテスト</div>
+        </div>
+        <img class="hdr-sheep r" id="hdrSheepR" src="../assets/img/sheep-01.webp" alt="">
+      </div>
+      <div class="hdr-right">
+        <div class="vote-total" id="voteTotal"><b>0</b><span>票 / 票数</span></div>
+        <div class="mini-qr" id="miniQr"><div class="qr" id="miniQrBox"></div><span>扫码投票<br>投票はこちら</span></div>
+      </div>
+    </header>
+
+    <!-- 视图：开场 -->
+    <section class="view" id="viewSetup">
+      <img class="welcome-sheep l bob" src="../assets/img/sheep-09.webp" alt="">
+      <img class="welcome-sheep r bob" style="animation-delay:-1.3s" src="../assets/img/sheep-17.webp" alt="">
+      <div class="welcome">
+        <div class="welcome-year">2027 · 丁未羊年</div>
+        <h1 class="gold-shimmer">精彩对联比比看</h1>
+        <div class="welcome-ja">みんなで選ぶ！ 傑作「対聯」コンテスト</div>
+        <ol class="steps">
+          <li><b>壹</b><span>各桌共创春联</span><small>テーブルで対聯づくり</small></li>
+          <li><b>贰</b><span>大门亮相展示</span><small>門に貼って発表</small></li>
+          <li><b>叁</b><span>全员扫码投票</span><small>スマホで投票</small></li>
+          <li><b>肆</b><span>冠军鞭炮齐鸣</span><small>優勝は爆竹で祝福</small></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 视图：征集 -->
+    <section class="view" id="viewSubmit">
+      <div class="qr-panel">
+        <div class="qr-card">
+          <div class="qr-big" id="playQr"></div>
+          <div class="qr-cap">扫码提交对联<small>QRコードで対聯を投稿</small></div>
+        </div>
+        <div class="qr-url" id="playUrl"></div>
+        <div class="rules">
+          <div><b>横批</b> 4 字 <small>横批は4文字</small></div>
+          <div><b>上联 · 下联</b> 5–15 字 <small>上聯・下聯は5〜15文字</small></div>
+        </div>
+        <img class="qr-sheep bob" src="../assets/img/sheep-14.webp" alt="">
+      </div>
+      <div class="slots-wrap">
+        <div class="slots-head"><span class="gold-text">已提交</span> <b id="subCount">0</b><i>/</i><b id="subTotal">6</b> <span class="gold-text">桌</span><small>投稿済みテーブル</small></div>
+        <div class="slots" id="slots"></div>
+      </div>
+    </section>
+
+    <!-- 视图：大门展示 / 投票 -->
+    <section class="view" id="viewBoard">
+      <div class="board" id="board"></div>
+    </section>
+  </div>
+</div>
+
+<canvas id="fx"></canvas>
+
+<!-- ======== 浮层：聚焦 / 揭晓（同样 1920×1080 缩放） ======== -->
+<div id="overlay" class="overlay" hidden>
+  <div class="stage" id="ovStage"></div>
+</div>
+
+<!-- ======== 主持人控制台 ======== -->
+<div id="ctrl" class="ctrl">
+  <div class="ctrl-row">
+    <span class="conn" id="conn" title="连接状态"></span>
+    <div class="phase-btns" id="phaseBtns">
+      <button data-phase="setup">开场</button>
+      <button data-phase="submit">① 征集</button>
+      <button data-phase="display">② 展示</button>
+      <button data-phase="voting">③ 投票</button>
+      <button data-phase="result" class="hot">④ 结束投票·揭晓</button>
+      <button data-phase="ended">⑤ 结束</button>
+    </div>
+    <div class="tables">桌数
+      <button id="tMinus">−</button><b id="tCount">6</b><button id="tPlus">+</button>
+    </div>
+    <button id="btnMute" title="声音 (M)">🔊</button>
+    <button id="btnFull" title="全屏 (F)">⛶</button>
+    <button id="btnMore" title="更多">⋯</button>
+  </div>
+  <div class="ctrl-more" id="ctrlMore" hidden>
+    <button id="btnCarousel">▶ 自动轮播作品</button>
+    <button id="btnTranslateAll">🈂 一键日语意译</button>
+    <button id="btnNewRound">⟳ 重置（开始新一轮）</button>
+    <button id="btnLogout">🔑 退出主持人</button>
+    <span class="demo-only">演示：</span>
+    <button class="demo-only" id="dAddOne">+1 桌作品</button>
+    <button class="demo-only" id="dFill">填满作品</button>
+    <button class="demo-only" id="dVotes">+10 票</button>
+    <button class="demo-only" id="dReset">清空演示数据</button>
+  </div>
+</div>
+
+<!-- 通用弹窗 -->
+<div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/audio.js"></script>
+<script src="../assets/js/fx.js"></script>
+<script src="../assets/js/qr-static.js"></script>
+<script src="../assets/js/screen.js"></script>
+</body>
+</html>

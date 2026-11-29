@@ -1,0 +1,244 @@
+/* =========================================================
+   精彩对联比比看 · 公共样式（色板 / 大门组件 / 和纸小札）
+   ========================================================= */
+:root {
+  --red-950: #3a0507;
+  --red-900: #5a0a0c;
+  --red-800: #7d0f12;
+  --red-700: #a01418;
+  --red-600: #c8161d;
+  --red-500: #e0262a;
+  --red-400: #f0473f;
+  --gold-200: #fff3c9;
+  --gold-300: #ffe39a;
+  --gold-400: #f8cf63;
+  --gold-500: #e9b23e;
+  --gold-600: #c98d22;
+  --gold-700: #8a5a12;
+  --lacquer: #4a0d0b;
+  --paper: #fbf5e6;
+  --paper-2: #f2e7cc;
+  --ink: #2c1a10;
+  --font-brush: "Ma Shan Zheng", "STXingkai", "华文行楷", "KaiTi", "楷体", "STKaiti", serif;
+  --font-kai: "KaiTi", "楷体", "STKaiti", "Ma Shan Zheng", serif;
+  --font-ja: "Shippori Mincho", "Yu Mincho", "游明朝", "Hiragino Mincho ProN", "MS Mincho", serif;
+  --font-ui: "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: var(--font-ui); color: var(--gold-200); background: var(--red-900); }
+button { font-family: inherit; }
+img { -webkit-user-drag: none; user-select: none; }
+
+/* 金色渐变文字 */
+.gold-text {
+  background: linear-gradient(180deg, #fff6cf 0%, #ffd970 38%, #e9a52c 62%, #ffe8a0 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(90, 10, 12, .9)) drop-shadow(0 0 14px rgba(255, 200, 80, .35));
+}
+.gold-shimmer {
+  background: linear-gradient(110deg, #e9a52c 0%, #ffe8a0 20%, #fff9e0 26%, #ffd970 34%, #e9a52c 50%, #ffd970 70%, #fff6cf 85%, #e9a52c 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 5s linear infinite;
+  filter: drop-shadow(0 3px 0 rgba(70, 6, 8, .95)) drop-shadow(0 0 18px rgba(255, 190, 70, .45));
+}
+@keyframes shimmer { to { background-position: -250% 0; } }
+
+/* 祥云底纹（SVG data URI） */
+.cloud-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120' viewBox='0 0 160 120'%3E%3Cg fill='none' stroke='%23ffcf6a' stroke-width='2' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M20 70c0-11 9-20 20-20 4 0 8 1 11 4 3-9 12-15 22-15 13 0 23 10 23 23 0 2 0 3-1 5 7 1 13 7 13 15H20z'/%3E%3Cpath d='M40 64a8 8 0 1 1 8 8M73 52a10 10 0 1 1 10 10'/%3E%3Cpath d='M110 22c0-6 5-11 11-11 3 0 5 1 7 3 2-5 7-8 12-8 7 0 13 6 13 13H110z' transform='translate(-8 0)'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 160px 120px;
+}
+
+/* ================= 大门组件 =================
+   容器负责给 .gate 宽高；内部全部用百分比，字号由 JS fitGate() 计算 */
+.gate {
+  position: relative; width: 100%; height: 100%;
+  display: grid; grid-template-rows: 10% 10.5% 1fr 3.2%;
+  filter: drop-shadow(0 10px 18px rgba(30, 0, 0, .55));
+}
+/* —— 屋顶 —— */
+.gate-roof { position: relative; z-index: 3; }
+.gate-roof .ridge {
+  position: absolute; left: 14%; right: 14%; top: 4%; height: 18%;
+  background: linear-gradient(180deg, #7a2a12, #4b1408);
+  border-radius: 3px;
+}
+.gate-roof .ridge::before, .gate-roof .ridge::after {
+  content: ""; position: absolute; top: -70%; width: 9%; aspect-ratio: 1 / 1.4;
+  background: linear-gradient(180deg, var(--gold-400), var(--gold-600));
+  border-radius: 50% 50% 10% 10%;
+}
+.gate-roof .ridge::before { left: -2%; transform: rotate(-18deg); }
+.gate-roof .ridge::after { right: -2%; transform: rotate(18deg); }
+.gate-roof .tiles {
+  position: absolute; left: -7%; right: -7%; top: 18%; bottom: 14%;
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 70, 0, .55) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #ffe08a 0%, #f2b93c 55%, #c98a1c 100%);
+  clip-path: polygon(0 100%, 5% 62%, 16% 0, 84% 0, 95% 62%, 100% 100%);
+}
+.gate-roof .eave {
+  position: absolute; left: -7%; right: -7%; bottom: 0; height: 18%;
+  background:
+    radial-gradient(circle at 50% 45%, #ffe9a6 0 26%, #d99a2a 30% 44%, transparent 47%) 0 0 / 9px 100% repeat-x,
+    linear-gradient(180deg, #9b5a12, #6b3a08);
+  border-radius: 0 0 4px 4px;
+}
+/* —— 横批 —— */
+.gate-lintel {
+  position: relative; z-index: 2;
+  margin: 0 3%;
+  background:
+    linear-gradient(180deg, rgba(255, 220, 120, .25), transparent 18%, transparent 82%, rgba(0, 0, 0, .35)),
+    repeating-linear-gradient(90deg, #5c1210 0 22px, #6c1a14 22px 24px);
+  border-top: 2px solid var(--gold-600); border-bottom: 3px solid var(--gold-700);
+  display: flex; align-items: center; justify-content: center;
+}
+.hengpi {
+  height: 82%; width: 66%;
+  display: flex; align-items: center; justify-content: space-evenly;
+  background: radial-gradient(ellipse at 50% 40%, #e8352d, #b5121b 70%, #8e0d13);
+  border: 2px solid var(--gold-400);
+  outline: 2px solid var(--gold-700); outline-offset: -6px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .45), inset 0 0 12px rgba(80, 0, 0, .6);
+  font-family: var(--font-brush); line-height: 1;
+}
+/* —— 门体：上联 | 门 | 下联 —— */
+.gate-body {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: 19% 1fr 19%; gap: 3%;
+  padding: 2.5% 4% 0;
+  background: linear-gradient(90deg, var(--lacquer), #6a1712 12%, #5a120e 88%, var(--lacquer));
+}
+.strip {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+  padding: 7% 0;
+  /* 洒金红纸 */
+  background:
+    radial-gradient(circle, rgba(255, 215, 110, .75) 0 1px, transparent 1.6px) 3px 5px / 13px 17px,
+    radial-gradient(circle, rgba(255, 230, 150, .55) 0 .8px, transparent 1.4px) 9px 2px / 19px 11px,
+    linear-gradient(90deg, #a8121a, #d8261f 50%, #a8121a);
+  border: 1.5px solid var(--gold-500);
+  box-shadow: inset 0 0 0 3px rgba(150, 10, 18, .9), inset 0 0 0 4px rgba(240, 190, 80, .6), 0 4px 10px rgba(0, 0, 0, .45);
+  font-family: var(--font-brush); line-height: 1;
+  transform-origin: top center;
+}
+.strip span, .hengpi span {
+  display: block;
+  color: #ffd25e;
+  background: linear-gradient(180deg, #fff2bf 0%, #ffd25e 45%, #e09a28 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(70, 0, 0, .9));
+}
+.doors {
+  position: relative;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  padding: 3% 3% 0;
+  background: linear-gradient(180deg, #2c0605, #3e0907);
+  border: 2px solid var(--gold-700); border-bottom: 0;
+  perspective: 900px;
+}
+.leaf {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 50%, #fff2c0 0 9%, #f0c048 18%, #b98015 32%, rgba(90, 50, 5, .9) 40%, transparent 44%) content-box 0 0 / 33.33% 11.11%,
+    linear-gradient(90deg, #9c0f16, #cc1d22 45%, #b3141a);
+  padding: 9% 9% 7%;
+  border: 1px solid rgba(255, 210, 110, .35);
+  box-shadow: inset 0 0 14px rgba(40, 0, 0, .6);
+  transform-origin: left center;
+  transition: transform 1.6s cubic-bezier(.3, .1, .2, 1);
+}
+.leaf.right { transform-origin: right center; }
+.leaf::after { /* 铺首门环 */
+  content: ""; position: absolute; top: 47%; width: 26%; aspect-ratio: 1;
+  border-radius: 50%;
+  border: max(2px, .9cqw) solid #f3c24d;
+  box-shadow: 0 0 0 1px #8a5a12, inset 0 0 0 1px #8a5a12, 0 2px 4px rgba(0, 0, 0, .5);
+}
+.leaf.left::after { right: 4%; }
+.leaf.right::after { left: 4%; }
+.doors { container-type: inline-size; }
+.gate-emblem {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.4);
+  width: 78%; aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 48%, #fffef8 0 56%, #ffe9a8 66%, #e9b23e 84%, #b47a16);
+  border: 4px solid #fff3c9;
+  box-shadow: 0 0 0 4px var(--gold-600), 0 0 40px 10px rgba(255, 215, 110, .8);
+  opacity: 0; pointer-events: none;
+  transition: opacity .8s ease, transform 1s cubic-bezier(.2, 1.4, .4, 1);
+}
+.gate-emblem img { width: 66%; height: auto; }
+.gate-emblem .logo-text { font: 800 2.4em/1 "Arial Rounded MT Bold", "Segoe UI", sans-serif; color: #1a5fb4; letter-spacing: -.02em; }
+.gate.winner .gate-emblem { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.gate-step {
+  margin: 0 -1%;
+  background: linear-gradient(180deg, #e9b23e 0 12%, #6b3a08 12%, #3a1d05);
+  border-radius: 0 0 4px 4px;
+}
+
+/* ================= 和纸小札 ================= */
+.washi {
+  position: relative;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(200, 160, 90, .10) 0 2px, transparent 3px) 0 0 / 23px 19px,
+    radial-gradient(circle at 70% 60%, rgba(190, 140, 70, .10) 0 1.5px, transparent 2.5px) 0 0 / 17px 29px,
+    linear-gradient(180deg, var(--paper), var(--paper-2));
+  color: var(--ink);
+  border-radius: 3px;
+  box-shadow: 0 6px 14px rgba(20, 0, 0, .45), inset 0 0 0 1px rgba(160, 110, 50, .25);
+  font-family: var(--font-ja);
+  transform-origin: 50% -14px;
+}
+.washi::before, .washi::after { /* 红绳 */
+  content: ""; position: absolute; top: -14px; width: 2px; height: 16px;
+  background: linear-gradient(#e0262a, #a01418);
+}
+.washi::before { left: 22%; }
+.washi::after { right: 22%; }
+.washi .ja-h { font-weight: 700; color: var(--red-700); text-align: center; letter-spacing: .04em; }
+.washi .ja-line { margin-top: .25em; line-height: 1.35; }
+.washi .ja-line b { color: var(--red-700); font-weight: 700; margin-right: .2em; }
+.washi .ja-pending { opacity: .5; text-align: center; font-style: italic; }
+.washi .hanko { /* 小印章 */
+  position: absolute; right: 6px; bottom: 6px; width: 1.6em; height: 1.6em;
+  border: 1.5px solid #c8161d; color: #c8161d; border-radius: 3px;
+  display: grid; place-items: center; font: 700 .7em/1 var(--font-kai); opacity: .8; transform: rotate(-6deg);
+}
+
+/* ================= 通用小部件 ================= */
+.toast-wrap { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 9999; display: grid; gap: 8px; pointer-events: none; }
+.toast {
+  padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 600;
+  background: rgba(40, 4, 6, .92); color: var(--gold-200); border: 1px solid var(--gold-600);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+  animation: toastIn .3s ease both;
+}
+.toast.err { border-color: #ff8a80; color: #ffd6d2; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } }
+
+.bob { animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-10px) rotate(-2deg); } }
+.sway { animation: sway 3.4s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+/* CSS 灯笼 */
+.lantern { position: absolute; width: 110px; transform-origin: 50% 0; animation: sway 3.6s ease-in-out infinite; z-index: 5; pointer-events: none; }
+.lantern .rope { width: 3px; height: 40px; margin: 0 auto; background: linear-gradient(#8a5a12, #e9b23e); }
+.lantern .cap { width: 46%; height: 12px; margin: 0 auto; background: linear-gradient(180deg, #ffe39a, #c98d22); border-radius: 4px; }
+.lantern .body {
+  width: 100%; aspect-ratio: 1.15 / 1; border-radius: 50%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 15%, rgba(120, 0, 0, .35) 15% 16.5%),
+    radial-gradient(circle at 50% 45%, #ffcf5a 0%, #ff5a2a 30%, #d01818 62%, #8e0b10 100%);
+  box-shadow: 0 0 50px 10px rgba(255, 90, 40, .45);
+  display: grid; place-items: center;
+  font: 46px/1 var(--font-brush); color: #ffe39a;
+}
+.lantern .cap.b { margin-top: -2px; }
+.lantern .tassel { width: 14px; height: 54px; margin: 0 auto; background: linear-gradient(#e9b23e, #c8161d 30%, #a01418); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }

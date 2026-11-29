@@ -1,0 +1,495 @@
+/* =========================================================
+   大屏 /screen 逻辑
+   ========================================================= */
+(function () {
+  const CFG = window.APP_CONFIG || {};
+  const { $, $$, esc } = U;
+  const body = document.body;
+  const BOARD_PHASES = ["display", "voting", "result", "ended"];
+  const S = {
+    phase: null, round: null, state: null, couplets: [], counts: {}, total: 0,
+    boardSig: "", slotInit: false, slotDone: new Set(),
+    spotIdx: -1, voteTimer: null, resultToken: 0, carousel: null, winRendered: false,
+  };
+
+  /* ---------- 舞台缩放 ---------- */
+  function fitStage() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    document.documentElement.style.setProperty("--s", s.toFixed(4));
+  }
+  window.addEventListener("resize", fitStage); fitStage();
+
+  /* ---------- 鼠标静止自动隐藏控制台 ---------- */
+  let idleT = 0;
+  function wake() {
+    body.classList.remove("idle");
+    clearTimeout(idleT);
+    idleT = setTimeout(() => { if ($("#ctrlMore").hidden && $("#modal").hidden && !$("#ctrl").matches(":hover")) body.classList.add("idle"); }, 3500);
+  }
+  ["mousemove", "mousedown", "keydown"].forEach((e) => window.addEventListener(e, wake));
+  wake();
+
+  $("#eventName").textContent = CFG.EVENT_NAME || "";
+  if (API.mode === "demo") { body.classList.add("demo"); $("#conn").className = "conn demo"; $("#conn").title = "演示模式（未配置 Supabase）"; }
+
+  /* ---------- 二维码 ---------- */
+  const qrReady = (window.QR_STATIC && window.QR_STATIC.base === U.baseUrl()) ? Promise.resolve() : loadScriptChain([
+    "../assets/vendor/qrcode.js",
+    "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js",
+    "https://unpkg.com/qrcode-generator@1.4.4/qrcode.js",
+  ], () => typeof window.qrcode === "function").catch(() => null);
+  function qrSVG(text) {
+    const q = window.qrcode(0, "M"); q.addData(text); q.make();
+    const n = q.getModuleCount(); let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+    return `<svg viewBox="-1 -1 ${n + 2} ${n + 2}" width="100%" height="100%" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect x="-1" y="-1" width="${n + 2}" height="${n + 2}" fill="#fbf5e6"/><path d="${d}" fill="#2c0605"/></svg>`;
+  }
+  const playUrl = U.baseUrl() + "play/";
+  const voteUrl = U.baseUrl() + "vote/";
+  $("#playUrl").textContent = playUrl;
+  if (API.mode === "demo") {
+    $("#playUrl").innerHTML = `<b style="color:#ffe39a">⚠ 演示模式：手机扫码打不开</b><br>二维码指向的是这台电脑上的文件，手机无法访问。<br>正式部署（Supabase + 网站托管）后即可扫码。`;
+  }
+  const QS = window.QR_STATIC;
+  const staticOk = QS && QS.base === U.baseUrl();
+  if (staticOk) { $("#playQr").innerHTML = QS.play; $("#miniQrBox").innerHTML = QS.vote; }
+  if (!staticOk) qrReady.then(() => {
+    if (typeof window.qrcode !== "function") throw 0;
+    $("#playQr").innerHTML = qrSVG(playUrl);
+    $("#miniQrBox").innerHTML = qrSVG(voteUrl);
+  }).catch(() => {
+    $("#playQr").innerHTML = `<div style="display:grid;place-items:center;height:100%;font:700 28px/1.4 monospace;color:#7d0f12;word-break:break-all">${esc(playUrl)}</div>`;
+  });
+
+  /* ---------- 页眉 ---------- */
+  const HDR_SHEEP = {
+    setup: ["14", "01"], submit: ["14", "01"], display: ["07", "06"],
+    voting: ["19", "18"], result: ["04", "13"], ended: ["04", "13"],
+  };
+  function setHeader(st) {
+    const p = U.PHASE[st.phase] || U.PHASE.setup;
+    $("#phaseZh").textContent = p.zh; $("#phaseJa").textContent = p.ja;
+    const sh = HDR_SHEEP[st.phase] || HDR_SHEEP.setup;
+    $("#hdrSheepL").src = `../assets/img/sheep-${sh[0]}.webp`;
+    $("#hdrSheepR").src = `../assets/img/sheep-${sh[1]}.webp`;
+    $("#hdrSheepR").classList.toggle("flip", st.phase === "voting");
+    $$("#phaseBtns button").forEach((b) => b.classList.toggle("on", b.dataset.phase === st.phase));
+    $("#tCount").textContent = st.table_count;
+    $("#subTotal").textContent = st.table_count;
+  }
+
+  /* ---------- 征集：桌位 ---------- */
+  function renderSlots() {
+    const n = S.state.table_count;
+    const done = new Set(S.couplets.map((c) => c.table_no));
+    const wrap = $("#slots");
+    if (wrap.children.length !== n) {
+      wrap.innerHTML = "";
+      for (let t = 1; t <= n; t++) {
+        const el = document.createElement("div");
+        el.className = "slot hidden-content"; el.dataset.t = t;
+        el.innerHTML = `<div class="gate-holder">${U.gateHTML({ table_no: t, hengpi: `第${t}桌`, shang: "", xia: "" })}<div class="stamp">已提交<small>投稿済</small></div></div>
+          <div class="label">第 ${t} 桌<small>${t}卓</small></div>`;
+        wrap.appendChild(el);
+        U.observeFit(el.querySelector(".gate"));
+      }
+      wrap.style.gridTemplateColumns = `repeat(${n <= 4 ? n : Math.ceil(n / 2)}, 1fr)`;
+      $$(".slot", wrap).forEach((s) => (s.style.height = n <= 4 ? "600px" : "345px"));
+    }
+    let fresh = 0;
+    $$(".slot", wrap).forEach((el) => {
+      const t = Number(el.dataset.t), isDone = done.has(t);
+      if (isDone && !el.classList.contains("done")) {
+        el.classList.add("done");
+        if (S.slotInit && !S.slotDone.has(t)) {
+          fresh++;
+          setTimeout(() => { const r = el.getBoundingClientRect(); FX.burstAt(r.left + r.width / 2, r.top + r.height * 0.35); }, 300);
+        }
+      } else if (!isDone) el.classList.remove("done");
+    });
+    S.slotDone = done; S.slotInit = true;
+    if (fresh) SFX.ding();
+    $("#subCount").textContent = done.size;
+  }
+
+  /* ---------- 大门看板 ---------- */
+  function boardLayout(n) {
+    const gap = n >= 7 ? 16 : n >= 5 ? 24 : 40;
+    const colW = Math.min(n <= 3 ? 360 : 320, (1840 - gap * (n - 1)) / Math.max(1, n));
+    const b = $("#board");
+    b.style.setProperty("--gap", gap + "px");
+    b.style.setProperty("--col-w", colW + "px");
+    return colW;
+  }
+  function renderBoard(reveal) {
+    const list = S.couplets;
+    const sig = list.map((c) => [c.table_no, c.hengpi, c.shang, c.xia, c.ja_hengpi, c.ja_shang, c.ja_xia].join("|")).join("#");
+    if (sig === S.boardSig && !reveal) return;
+    S.boardSig = sig;
+    const board = $("#board");
+    if (!list.length) {
+      board.innerHTML = `<div class="no-votes">还没有作品<small>まだ作品がありません</small></div>`;
+      return;
+    }
+    const colW = boardLayout(list.length);
+    board.innerHTML = list.map((c, i) => `
+      <div class="col${reveal ? " reveal" : ""}" data-i="${i}" data-t="${c.table_no}" style="--d:${(i * 0.35).toFixed(2)}s">
+        <div class="col-tag">第 ${c.table_no} 桌<small>${c.table_no}卓</small></div>
+        <div class="col-gate">${U.gateHTML(c)}</div>
+        <div class="washi col-washi">${U.washiHTML(c)}</div>
+        <div class="col-bar"><span class="crown">👑</span><div class="bar-track"></div><div class="bar-fill"></div><div class="bar-num">0</div></div>
+      </div>`).join("");
+    const maxFs = Math.max(14, Math.min(26, colW / 9.5));
+    $$(".col", board).forEach((col) => {
+      U.observeFit(col.querySelector(".gate"));
+      const w = col.querySelector(".col-washi");
+      U.observeFit(w, () => U.fitBlock(w.querySelector(".washi-text"), maxFs, 10));
+      col.addEventListener("click", () => openSpot(Number(col.dataset.i)));
+    });
+    if (reveal) {
+      SFX.gong(0.7);
+      list.forEach((_, i) => setTimeout(() => SFX.pop(), 300 + i * 350));
+      setTimeout(() => $$(".col.reveal").forEach((c) => c.classList.remove("reveal")), list.length * 350 + 3200);
+    }
+    updateBars(S.counts, false);
+  }
+
+  /* ---------- 票数柱 ---------- */
+  function updateBars(counts, animate) {
+    const vals = S.couplets.map((c) => counts[c.table_no] || 0);
+    const max = Math.max(1, ...vals);
+    const top = Math.max(0, ...vals);
+    let total = 0;
+    $$("#board .col").forEach((col) => {
+      const t = Number(col.dataset.t), v = counts[t] || 0, old = S.counts[t] || 0;
+      total += v;
+      const ratio = v / max;
+      col.querySelector(".bar-fill").style.height = `calc((100% - 46px) * ${ratio.toFixed(3)})`;
+      col.querySelector(".bar-num").style.bottom = `calc((100% - 46px) * ${ratio.toFixed(3)} + 6px)`;
+      col.querySelector(".bar-num").textContent = v;
+      col.querySelector(".crown").style.bottom = `calc((100% - 46px) * ${ratio.toFixed(3)} + 18px)`;
+      col.classList.toggle("lead", top > 0 && v === top);
+      if (animate && v > old) {
+        const p = document.createElement("div"); p.className = "plus1"; p.textContent = "+" + (v - old);
+        p.style.bottom = `calc((100% - 46px) * ${ratio.toFixed(3)} + 50px)`;
+        col.querySelector(".col-bar").appendChild(p); setTimeout(() => p.remove(), 1000);
+      }
+    });
+    if (animate && total > S.total) { const now = Date.now(); if (!S._popAt || now - S._popAt > 250) { S._popAt = now; SFX.pop(); } }
+    S.counts = { ...counts }; S.total = total;
+    $("#voteTotal b").textContent = total;
+  }
+  async function pollVotes() {
+    try { updateBars(await API.getVoteCounts(), true); } catch (e) { console.warn(e); }
+  }
+  function startVotes() { if (S.voteTimer) return; pollVotes(); S.voteTimer = setInterval(pollVotes, 1000); }
+  function stopVotes() { clearInterval(S.voteTimer); S.voteTimer = null; }
+
+  /* ---------- 浮层 ---------- */
+  function openOverlay(html) { const ov = $("#overlay"); ov.hidden = false; $("#ovStage").innerHTML = html; }
+  function closeOverlay() { $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; S.spotIdx = -1; S.winRendered = false; }
+
+  /* 聚焦某一桌 */
+  function openSpot(i) {
+    if (S.phase === "result" || S.phase === "ended") return;
+    const list = S.couplets; if (!list.length) return;
+    i = (i + list.length) % list.length; S.spotIdx = i;
+    const c = list[i];
+    S.spotSig = JSON.stringify(c);
+    const v = S.counts[c.table_no] || 0;
+    openOverlay(`
+      <div class="spot">
+        <div class="spot-gate"><div class="col-tag">第 ${c.table_no} 桌<small>${c.table_no}卓</small></div>${U.gateHTML(c)}</div>
+        <div class="washi spot-washi">
+          <div class="spot-zh">${esc(c.hengpi)}<small>${esc(c.shang)}<br>${esc(c.xia)}</small></div>
+          ${U.washiHTML(c)}
+        </div>
+      </div>
+      ${S.phase === "voting" ? `<div class="spot-votes">${v}<small>票 / 票数</small></div>` : ""}
+      <button class="spot-nav prev" data-act="prev">‹</button>
+      <button class="spot-nav next" data-act="next">›</button>
+      <div class="spot-tools">
+        <button data-act="edit">✎ 编辑日语</button>
+        ${CFG.AUTO_TRANSLATE && API.mode !== "demo" ? `<button data-act="tr">🈂 自动意译</button>` : ""}
+        <button data-act="del">🗑 删除此作品</button>
+        <button data-act="close">✕ 关闭 (Esc)</button>
+      </div>`);
+    U.observeFit($("#ovStage .gate"));
+    const w = $("#ovStage .spot-washi .washi-text");
+    if (w) requestAnimationFrame(() => U.fitBlock(w, 40, 18));
+    SFX.pop();
+  }
+  $("#overlay").addEventListener("click", async (e) => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (S.spotIdx < 0) return;
+    stopCarousel();
+    if (!act) { if (e.target.id === "overlay" || e.target.classList.contains("spot")) closeOverlay(); return; }
+    const c = S.couplets[S.spotIdx];
+    if (act === "prev") openSpot(S.spotIdx - 1);
+    else if (act === "next") openSpot(S.spotIdx + 1);
+    else if (act === "close") closeOverlay();
+    else if (act === "edit") editTranslation(c);
+    else if (act === "tr") translateOne(c, true);
+    else if (act === "del") {
+      const ok = await ask({ title: `删除第 ${c.table_no} 桌作品？`, body: "该桌作品与其得票都会被删除，该桌可以重新提交。", ok: "确认删除" });
+      if (ok) admin((pin) => API.admin.deleteCouplet(pin, c.table_no)).then((r) => { if (r !== undefined) { closeOverlay(); refresh(); } });
+    }
+  });
+
+  /* 自动轮播 */
+  function stopCarousel() { if (S.carousel) { clearInterval(S.carousel); S.carousel = null; $("#btnCarousel").textContent = "▶ 自动轮播作品"; } }
+  $("#btnCarousel").onclick = () => {
+    if (S.carousel) return stopCarousel();
+    if (!S.couplets.length || !BOARD_PHASES.slice(0, 2).includes(S.phase)) return U.toast("展示或投票阶段才能轮播");
+    let i = S.spotIdx < 0 ? 0 : S.spotIdx + 1;
+    openSpot(i);
+    S.carousel = setInterval(() => openSpot(++i), 9000);
+    $("#btnCarousel").textContent = "⏸ 停止轮播";
+  };
+
+  /* ---------- 揭晓 ---------- */
+  function ranking(counts) {
+    return S.couplets.map((c) => ({ c, v: counts[c.table_no] || 0 })).sort((a, b) => b.v - a.v || a.c.table_no - b.c.table_no);
+  }
+  async function showResult(animated) {
+    const token = ++S.resultToken;
+    stopCarousel();
+    let counts = S.counts;
+    try { counts = await API.getVoteCounts(); } catch (e) {}
+    if (token !== S.resultToken) return;
+    updateBars(counts, false);
+    const ranked = ranking(counts);
+    const top = ranked.length ? ranked[0].v : 0;
+    const winners = top > 0 ? ranked.filter((r) => r.v === top) : [];
+
+    if (animated) {
+      openOverlay(`<div class="countdown"><div><div class="cd-title gold-shimmer">结果揭晓</div><div class="cd-sub">結果発表</div></div></div>`);
+      SFX.roll(3.4);
+      await U.sleep(1300);
+      for (const n of [3, 2, 1]) {
+        if (token !== S.resultToken) return;
+        $("#ovStage").innerHTML = `<div class="countdown"><div class="cd-num">${n}</div></div>`;
+        SFX.drum(1);
+        await U.sleep(1000);
+      }
+      if (token !== S.resultToken) return;
+    }
+    renderWin(winners, ranked, animated);
+    if (S.phase === "ended") finishCelebration(ranked);
+  }
+  function renderWin(winners, ranked, animated) {
+    S.winRendered = true;
+    if (!winners.length) {
+      openOverlay(`<div class="no-votes">本轮还没有投票<small>投票がありませんでした</small></div>`);
+      return;
+    }
+    const n = winners.length;
+    const gh = n === 1 ? 740 : n === 2 ? 620 : 500;
+    const gw = Math.round(gh * (n === 1 ? 0.66 : 0.6));
+    const tables = winners.map((w) => `第${w.c.table_no}桌`).join(" · ");
+    openOverlay(`
+      ${animated ? `<div class="flash"></div>` : ""}
+      <div class="win">
+        <div class="rays"></div>
+        <div class="win-banner">
+          <div class="t gold-shimmer">${n > 1 ? "并列冠军" : "冠军"} · ${tables}</div>
+          <div class="s">${n > 1 ? "同率優勝" : "優勝"} ${winners.map((w) => w.c.table_no + "卓").join("・")} — ${winners[0].v} 票</div>
+        </div>
+        <div class="win-gates" style="--wg-h:${gh}px;--wg-w:${gw}px">
+          ${winners.map((w, i) => `
+            <div class="win-item" style="animation-delay:${0.2 + i * 0.25}s">
+              <div class="win-gate">${U.gateHTML(w.c, { winner: true, logo: true })}</div>
+              <div class="win-meta">第 ${w.c.table_no} 桌 <small>${w.c.table_no}卓</small> 🏆 ${w.v} 票</div>
+              ${n === 1 ? `<div class="washi win-washi">${U.washiHTML(w.c)}</div>` : ""}
+            </div>`).join("")}
+        </div>
+        <div class="win-sheep l"><img class="bob" src="../assets/img/sheep-04.webp" alt=""></div>
+        ${n === 1 ? `<div class="win-sheep r" style="right:70px"><img class="bob" style="height:300px;animation-delay:-.8s" src="../assets/img/sheep-13.webp" alt=""></div>`
+                 : `<div class="win-sheep r"><img class="bob" style="animation-delay:-.8s" src="../assets/img/sheep-05.webp" alt=""></div>`}
+      </div>`);
+    $$("#ovStage .gate").forEach((g) => U.observeFit(g));
+    const ww = $("#ovStage .win-washi .washi-text");
+    if (ww) setTimeout(() => U.fitBlock(ww, 28, 14), 50);
+    if (S.phase === "result") {
+      FX.celebrate(true); FX.salvo(6);
+      if (animated) { SFX.gong(1); setTimeout(() => SFX.fanfare(), 300); }
+    }
+  }
+  function finishCelebration(ranked) {
+    FX.celebrate(false);
+    const ov = $("#ovStage .win");
+    if (!ov || ov.querySelector(".ranking")) return;
+    ov.insertAdjacentHTML("beforeend", `
+      <div class="ranking">${ranked.map((r, i) => `<div class="${i === 0 && r.v > 0 ? "first" : ""}">第${r.c.table_no}桌<b>${r.v}</b></div>`).join("")}</div>`);
+    ov.classList.add("done");
+    const banner = ov.querySelector(".win-banner .s");
+    if (banner) banner.insertAdjacentHTML("afterend", `<div class="s" style="margin-top:14px;font-size:26px;opacity:.85">谢谢大家的参与！ ご参加ありがとうございました！</div>`);
+  }
+
+  /* ---------- 状态同步 ---------- */
+  function onSnap(snap) {
+    const st = snap.state, prev = S.phase;
+    if (S.round !== null && st.round !== S.round) {
+      S.slotDone = new Set(); S.slotInit = false; S.boardSig = ""; S.counts = {}; S.total = 0;
+      $("#slots").innerHTML = ""; closeOverlay(); FX.celebrate(false); S.resultToken++;
+    }
+    S.round = st.round; S.state = st; S.couplets = snap.couplets;
+    const phaseChanged = st.phase !== prev;
+    S.phase = st.phase;
+    body.className = body.className.replace(/\bphase-\w+/g, "").trim() + " phase-" + st.phase;
+    setHeader(st);
+    if (API.mode !== "demo") $("#conn").className = "conn ok";
+
+    if (phaseChanged) {
+      if (prev === "result" || prev === "ended") { if (!["result", "ended"].includes(st.phase)) { closeOverlay(); FX.celebrate(false); S.resultToken++; } }
+      if (st.phase !== "voting") stopVotes();
+      if (!BOARD_PHASES.includes(st.phase) && S.spotIdx >= 0) closeOverlay();
+      if (!["display", "voting"].includes(st.phase)) stopCarousel();
+    }
+    if (st.phase === "submit") renderSlots();
+    if (BOARD_PHASES.includes(st.phase)) {
+      const reveal = phaseChanged && prev !== null && !BOARD_PHASES.includes(prev) && st.phase === "display";
+      renderBoard(reveal);
+    }
+    if (st.phase === "voting") startVotes();
+    if (phaseChanged && st.phase === "result") showResult(prev === "voting" || prev === "display");
+    if (phaseChanged && st.phase === "ended") {
+      if (S.winRendered) finishCelebration(ranking(S.counts));
+      else showResult(false);
+    }
+    if (st.phase === "display" && phaseChanged && prev === "submit" && CFG.AUTO_TRANSLATE && API.mode !== "demo") translateAll(true);
+    if (S.spotIdx >= 0 && $("#ovStage .spot")) {
+      // 聚焦中的作品有更新（例如日语意译刚生成）时，重新渲染
+      const c = S.couplets[S.spotIdx];
+      const sig = c ? JSON.stringify(c) : "";
+      if (!c) closeOverlay();
+      else if (S.spotSig && sig !== S.spotSig) openSpot(S.spotIdx);
+    }
+  }
+  const refresh = API.watch(onSnap, 2000);
+  window.addEventListener("offline", () => $("#conn").className = "conn bad");
+  window.addEventListener("online", () => { refresh(); });
+
+  /* ---------- 主持人权限 ---------- */
+  async function getPin() {
+    if (API.mode === "demo") return "2027";
+    let pin = U.store.get("dlbbk-pin", null);
+    if (pin) return pin;
+    const v = await ask({ title: "主持人密码", body: "请输入 Supabase 建表脚本里设置的主持人 PIN。", fields: [{ name: "pin", label: "PIN", type: "password" }], ok: "确定" });
+    if (!v || !v.pin) return null;
+    const ok = await API.admin.check(v.pin).catch(() => false);
+    if (!ok) { U.toast("密码不正确", true); return null; }
+    U.store.set("dlbbk-pin", v.pin);
+    return v.pin;
+  }
+  async function admin(fn) {
+    const pin = await getPin(); if (!pin) return undefined;
+    try { const r = await fn(pin); return r === undefined ? null : r; }
+    catch (e) {
+      if (e.code === "BAD_PIN") { U.store.set("dlbbk-pin", null); localStorage.removeItem("dlbbk-pin"); U.toast("主持人密码失效，请重新输入", true); }
+      else U.toast(U.errMsg(e), true);
+      return undefined;
+    }
+  }
+
+  /* ---------- 控制台按钮 ---------- */
+  $("#phaseBtns").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-phase]"); if (!b) return;
+    SFX.unlock();
+    const p = b.dataset.phase;
+    if (p === S.phase) return;
+    if (p === "result" && !S.couplets.length) return U.toast("还没有作品可以揭晓", true);
+    if (p === "submit" && S.phase && BOARD_PHASES.includes(S.phase)) {
+      const ok = await ask({ title: "回到征集阶段？", body: "已提交的作品会保留，各桌可以继续修改。", ok: "回到征集" });
+      if (!ok) return;
+    }
+    await admin((pin) => API.admin.setPhase(pin, p));
+    refresh();
+  });
+  const changeTables = (d) => admin((pin) => API.admin.setTableCount(pin, (S.state ? S.state.table_count : 8) + d)).then(refresh);
+  $("#tMinus").onclick = () => changeTables(-1);
+  $("#tPlus").onclick = () => changeTables(+1);
+  const muteBtn = $("#btnMute");
+  const syncMute = () => (muteBtn.textContent = SFX.muted ? "🔇" : "🔊");
+  muteBtn.onclick = () => { SFX.toggle(); syncMute(); }; syncMute();
+  const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
+  $("#btnFull").onclick = toggleFull;
+  $("#btnMore").onclick = () => { $("#ctrlMore").hidden = !$("#ctrlMore").hidden; };
+  $("#btnNewRound").onclick = async () => {
+    const ok = await ask({ title: "开始新一轮？", body: "大屏回到开场画面，旧作品和票数保留在数据库中，但不再显示。", ok: "开始新一轮" });
+    if (ok) { await admin((pin) => API.admin.newRound(pin)); refresh(); }
+  };
+  $("#btnLogout").onclick = () => { localStorage.removeItem("dlbbk-pin"); U.toast("已退出主持人"); };
+  if (!(CFG.AUTO_TRANSLATE && API.mode !== "demo")) $("#btnTranslateAll").style.display = "none";
+  $("#btnTranslateAll").onclick = () => translateAll(false);
+  if (API.demo) {
+    $("#dAddOne").onclick = () => { const t = API.demo.addOneCouplet(); if (!t) U.toast(S.phase === "submit" ? "所有桌都已提交" : "演示：已全部提交"); };
+    $("#dFill").onclick = () => API.demo.seedCouplets();
+    $("#dVotes").onclick = () => API.demo.addVotes(10);
+    $("#dReset").onclick = async () => { if (await ask({ title: "清空演示数据？", ok: "清空" })) { API.demo.reset(); location.reload(); } };
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (!$("#modal").hidden || e.target.matches("input,textarea")) return;
+    if (e.key === "f" || e.key === "F") toggleFull();
+    else if (e.key === "m" || e.key === "M") { SFX.toggle(); syncMute(); }
+    else if (e.key === "Escape" && S.spotIdx >= 0) { stopCarousel(); closeOverlay(); }
+    else if (e.key === "ArrowRight" && S.spotIdx >= 0) { stopCarousel(); openSpot(S.spotIdx + 1); }
+    else if (e.key === "ArrowLeft" && S.spotIdx >= 0) { stopCarousel(); openSpot(S.spotIdx - 1); }
+  });
+
+  /* ---------- 日语意译 ---------- */
+  async function editTranslation(c) {
+    const v = await ask({
+      title: `第 ${c.table_no} 桌 · 日语意译`,
+      body: `<span style="font-family:var(--font-kai);font-size:20px">【${esc(c.hengpi)}】${esc(c.shang)} ／ ${esc(c.xia)}</span>`,
+      fields: [
+        { name: "ja_hengpi", label: "横批（和訳）", value: c.ja_hengpi || "" },
+        { name: "ja_shang", label: "上联（和訳）", value: c.ja_shang || "" },
+        { name: "ja_xia", label: "下联（和訳）", value: c.ja_xia || "" },
+      ], ok: "保存",
+    });
+    if (!v) return;
+    await admin((pin) => API.admin.setTranslation(pin, c.table_no, v));
+    refresh();
+  }
+  async function translateOne(c, verbose) {
+    const pin = await getPin(); if (!pin) return;
+    try {
+      if (verbose) U.toast(`第 ${c.table_no} 桌翻译中…`);
+      const t = await API.translate(pin, c);
+      if (t) { await API.admin.setTranslation(pin, c.table_no, t); if (verbose) U.toast("翻译完成 ✓"); }
+    } catch (e) { U.toast(`第 ${c.table_no} 桌自动翻译失败，可手动编辑`, true); }
+  }
+  async function translateAll(onlyMissing) {
+    const todo = S.couplets.filter((c) => !onlyMissing || !(c.ja_shang && c.ja_xia));
+    if (!todo.length) return U.toast("没有需要翻译的作品");
+    U.toast(`正在意译 ${todo.length} 桌作品…`);
+    await Promise.all(todo.map((c) => translateOne(c, false)));
+    refresh();
+  }
+
+  /* ---------- 弹窗 ---------- */
+  function ask({ title, body: text, fields, ok, cancel }) {
+    return new Promise((resolve) => {
+      const m = $("#modal"), box = $("#modalBox");
+      box.innerHTML = `<h3>${esc(title)}</h3>${text ? `<p>${text}</p>` : ""}
+        ${(fields || []).map((f) => `<label>${esc(f.label)}</label><input name="${f.name}" type="${f.type || "text"}" value="${esc(f.value || "")}" autocomplete="off">`).join("")}
+        <div class="row"><button class="btn" data-a="no">${esc(cancel || "取消")}</button><button class="btn primary" data-a="ok">${esc(ok || "确定")}</button></div>`;
+      m.hidden = false; wake();
+      const first = box.querySelector("input"); if (first) setTimeout(() => first.focus(), 30);
+      const done = (val) => { m.hidden = true; m.onclick = null; box.onkeydown = null; resolve(val); };
+      m.onclick = (e) => {
+        const a = e.target.closest("[data-a]")?.dataset.a;
+        if (e.target === m || a === "no") done(null);
+        else if (a === "ok") {
+          if (!fields) return done(true);
+          const out = {}; fields.forEach((f) => (out[f.name] = box.querySelector(`[name="${f.name}"]`).value.trim())); done(out);
+        }
+      };
+      box.onkeydown = (e) => { if (e.key === "Enter") box.querySelector('[data-a="ok"]').click(); if (e.key === "Escape") done(null); };
+    });
+  }
+
+  FX.init($("#fx"));
+})();
