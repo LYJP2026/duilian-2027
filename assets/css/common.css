@@ -242,3 +242,14 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 .lantern .cap.b { margin-top: -2px; }
 .lantern .tassel { width: 14px; height: 54px; margin: 0 auto; background: linear-gradient(#e9b23e, #c8161d 30%, #a01418); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+
+/* 金色屋瓦上的公司名（如「才望子中国」） */
+.gate-roof .roof-text {
+  position: absolute; left: 14%; right: 14%; top: 22%; bottom: 20%; z-index: 2;
+  display: flex; align-items: center; justify-content: space-evenly;
+  font-family: var(--font-brush); line-height: 1; pointer-events: none;
+}
+.gate-roof .roof-text span {
+  display: block; color: #8e1010;
+  text-shadow: 0 1px 0 rgba(255, 246, 210, .85), 0 -1px 0 rgba(90, 30, 0, .35), 0 0 6px rgba(255, 236, 170, .9);
+}

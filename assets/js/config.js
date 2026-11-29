@@ -18,6 +18,9 @@ window.APP_CONFIG = {
   LOGO_URL: "../assets/img/cybozu-logo.png",
   LOGO_TEXT: "cybozu",
 
+  // 大门金色屋瓦上的文字（留空 = 不显示）
+  ROOF_TEXT: "才望子中国",
+
   // 活动名称（显示在大屏左上角）
   EVENT_NAME: "2027 年会 · 羊年大吉",
 };

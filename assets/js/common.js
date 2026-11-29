@@ -80,7 +80,7 @@
     const cfg = window.APP_CONFIG || {};
     return `
       <div class="gate${opts.winner ? " winner" : ""}" data-table="${c.table_no || ""}">
-        <div class="gate-roof"><div class="tiles"></div><div class="eave"></div><div class="ridge"></div></div>
+        <div class="gate-roof"><div class="tiles"></div><div class="eave"></div><div class="ridge"></div>${cfg.ROOF_TEXT ? `<div class="roof-text">${span(cfg.ROOF_TEXT)}</div>` : ""}</div>
         <div class="gate-lintel"><div class="hengpi">${span(c.hengpi)}</div></div>
         <div class="gate-body">
           <div class="strip shang">${span(c.shang)}</div>
@@ -115,6 +115,12 @@
       const n = hp.children.length || 4;
       const fs = Math.max(6, Math.min(hp.clientHeight * 0.74, (hp.clientWidth / n) * 0.78));
       hp.style.fontSize = fs.toFixed(1) + "px";
+    }
+    const rt = gate.querySelector(".roof-text");
+    if (rt) {
+      const n = rt.children.length || 1;
+      const fs = Math.max(6, Math.min(rt.clientHeight * 0.92, (rt.clientWidth / n) * 0.8));
+      rt.style.fontSize = fs.toFixed(1) + "px";
     }
     const doors = gate.querySelector(".doors");
     const em = gate.querySelector(".gate-emblem");
