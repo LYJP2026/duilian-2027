@@ -229,6 +229,7 @@
       <button class="spot-nav next" data-act="next">›</button>
       <div class="spot-tools">
         <button data-act="open" class="open-btn">🚪 开门</button>
+        <button data-act="ja" class="ja-btn">🈂 查看日语意译</button>
         <span class="stamp-btns">${STAMPS.map((m, k) => `<button data-stamp="${m.ch}" title="${m.ja}（键盘 ${k + 1}）">${m.ch}</button>`).join("")}<button data-act="unstamp" title="撤销最后一个印章 / 最後のはんこを取り消す">↺</button></span>
         <button data-act="edit">✎ 编辑日语</button>
         ${CFG.AUTO_TRANSLATE && API.mode !== "demo" ? `<button data-act="tr">🈂 自动意译</button>` : ""}
@@ -256,6 +257,7 @@
     if (!act) { if (e.target.id === "overlay" || e.target.classList.contains("spot")) closeOverlay(); return; }
     const c = S.couplets[S.spotIdx];
     if (act === "open") return openDoor();
+    if (act === "ja") return finishAi();
     if (act === "unstamp") return removeStamp();
     if (act === "prev") openSpot(S.spotIdx - 1);
     else if (act === "next") openSpot(S.spotIdx + 1);
@@ -352,9 +354,10 @@
     later(4700, () => aiType(`横批 ${h}字 ✓ 解析完成！`, "解析完了！", "ok"));
     const cm = AI_COMMENTS[Math.floor(Math.random() * AI_COMMENTS.length)];
     later(5600, () => { SFX.beep(); aiType(cm[0], cm[1], "hot"); });
-    later(8000, () => finishAi());
+    // 解说结束后不自动切换：主持人按空格或「和訳へ」按钮再显示和纸
+    later(7000, () => { const ls = $("#ovStage .ai-lines"); if (ls) ls.insertAdjacentHTML("beforeend", `<div class="ai-next">▶ 按 空格键 查看日语意译<small>スペースキーで和訳へ</small></div>`); });
   }
-  // 结束 AI 解说：对话框收起，和纸（日语意译）飘入。解说中再按一次空格可直接跳到这里
+  // 结束 AI 解说：对话框收起，和纸（日语意译）飘入（空格键 / 「查看日语意译」按钮）
   function finishAi() {
     const st = $("#ovStage");
     if (!st.classList.contains("opening") || st.classList.contains("ai-done")) return;

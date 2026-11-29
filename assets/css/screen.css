@@ -174,10 +174,10 @@ body.phase-voting .board, body.phase-result .board, body.phase-ended .board { --
 .spot-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 90px; height: 90px; border-radius: 50%; border: 2px solid var(--gold-500); background: rgba(60, 4, 6, .6); color: var(--gold-300); font-size: 46px; cursor: pointer; }
 .spot-nav.prev { left: 40px; }
 .spot-nav.next { right: 40px; }
-.spot-tools { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 14px; }
+.spot-tools { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; width: max-content; }
 .spot-tools button, .btn {
   padding: 12px 22px; border-radius: 999px; border: 1.5px solid var(--gold-500); background: rgba(60, 4, 6, .75);
-  color: var(--gold-200); font: 700 20px/1 var(--font-ui); cursor: pointer;
+  color: var(--gold-200); font: 700 20px/1 var(--font-ui); cursor: pointer; white-space: nowrap;
 }
 .spot-tools button:hover, .btn:hover { background: var(--red-700); }
 .spot-votes { position: absolute; right: 70px; top: 50px; text-align: right; font: 800 96px/1 var(--font-ui); color: #fff3c9; text-shadow: 0 0 20px rgba(255, 200, 80, .7); }
@@ -365,3 +365,9 @@ body.spot-open .spot-tools { bottom: 40px; }
 .stamp-btns { display: flex; gap: 8px; padding: 0 6px; }
 .spot-tools .stamp-btns button { width: 56px; padding: 0; font: 400 32px/52px var(--font-brush); color: #fff3d6; background: radial-gradient(circle at 30% 25%, #e8352d, #b3121a 70%); border: 3px double #ffe9b0; border-radius: 10px; }
 .spot-tools .stamp-btns button[data-act="unstamp"] { font: 700 26px/52px var(--font-ui); background: rgba(60, 4, 6, .7); border: 2px solid var(--gold-500); color: var(--gold-200); }
+
+/* 解说结束后的提示与「查看日语意译」按钮（只在 AI 解说中出现） */
+.ai-next { margin-top: 22px; padding-top: 14px; border-top: 1px dashed rgba(94, 240, 255, .4); font: 700 26px/1.3 var(--font-ui); color: #5ef0ff; animation: pulse 1.6s ease-in-out infinite; }
+.ai-next small { display: block; font: 600 20px/1.4 var(--font-ja); color: #9fe9f7; }
+#ovStage .ja-btn { display: none; }
+#ovStage.opening:not(.ai-done) .ja-btn { display: inline-block; background: linear-gradient(180deg, #b8f8ff, #3fc8ff); color: #061235; border-color: #e8fbff; }
