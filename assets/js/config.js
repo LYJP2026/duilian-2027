@@ -22,5 +22,5 @@ window.APP_CONFIG = {
   ROOF_TEXT: "才望子中国",
 
   // 活动名称（显示在大屏左上角）
-  EVENT_NAME: "2027 年会 · 羊年大吉",
+  EVENT_NAME: "才望子2027年会 · 羊年大吉",
 };
