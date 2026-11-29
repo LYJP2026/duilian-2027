@@ -187,7 +187,7 @@
 
   /* ---------- 浮层 ---------- */
   function openOverlay(html) { const ov = $("#overlay"); ov.hidden = false; $("#ovStage").innerHTML = html; }
-  function closeOverlay() { $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; S.spotIdx = -1; S.winRendered = false; }
+  function closeOverlay() { $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; S.spotIdx = -1; S.winRendered = false; body.classList.remove("spot-open"); }
 
   /* 聚焦某一桌 */
   function openSpot(i) {
@@ -196,6 +196,7 @@
     i = (i + list.length) % list.length; S.spotIdx = i;
     const c = list[i];
     S.spotSig = JSON.stringify(c);
+    body.classList.add("spot-open"); // 放大时隐藏底部控制台，避免挡住「编辑日语」等按钮
     const v = S.counts[c.table_no] || 0;
     openOverlay(`
       <div class="spot">
@@ -430,7 +431,7 @@
   }
 
   window.addEventListener("keydown", (e) => {
-    if (!$("#modal").hidden || e.target.matches("input,textarea")) return;
+    if (!$("#modal").hidden || (e.target && e.target.matches && e.target.matches("input,textarea"))) return;
     if (e.key === "f" || e.key === "F") toggleFull();
     else if (e.key === "m" || e.key === "M") { SFX.toggle(); syncMute(); }
     else if (e.key === "Escape" && S.spotIdx >= 0) { stopCarousel(); closeOverlay(); }

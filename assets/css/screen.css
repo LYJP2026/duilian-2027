@@ -255,3 +255,7 @@ body:not(.demo) .demo-only { display: none; }
 .modal-box .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
 .modal-box .row .primary { background: linear-gradient(180deg, #fff3c9, #f8cf63); color: var(--red-800); border-color: #fff3c9; }
 body.phase-display .col-bar { visibility: hidden; }
+
+/* 放大某扇门时隐藏控制台（揭晓画面不隐藏，需要用「⑤ 结束」） */
+body.spot-open .ctrl { opacity: 0 !important; pointer-events: none; transform: translate(-50%, 40px); }
+body.spot-open .spot-tools { bottom: 40px; }
