@@ -113,7 +113,7 @@ body.phase-setup #viewSetup { top: 0; }
 .slot.hidden-content .strip span { visibility: hidden; }
 
 /* ---------------- 大门看板 ---------------- */
-.board { position: absolute; left: 40px; right: 40px; top: 6px; bottom: 26px; display: flex; justify-content: center; gap: var(--gap, 24px); }
+.board { position: absolute; left: 40px; right: 40px; top: 6px; bottom: 110px; display: flex; justify-content: center; gap: var(--gap, 24px); }
 .col { position: relative; width: var(--col-w, 260px); display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 .col-tag { height: 40px; margin-bottom: 4px; padding: 0 16px; border-radius: 999px; display: flex; align-items: center; gap: 6px; font: 800 22px/1 var(--font-ui); color: var(--red-800); background: linear-gradient(180deg, #fff3c9, #f8cf63); box-shadow: 0 3px 8px rgba(0, 0, 0, .35); z-index: 3; }
 .col-tag small { font: 700 15px/1 var(--font-ja); opacity: .8; }
@@ -135,8 +135,8 @@ body.phase-setup #viewSetup { top: 0; }
 @keyframes plus1 { from { opacity: 1; transform: translate(-50%, 0) scale(1.2); } to { opacity: 0; transform: translate(-50%, -60px) scale(.9); } }
 
 /* 每个阶段的行高 */
-body.phase-display .board { --gate-h: 640px; --washi-h: 200px; --bar-h: 0px; }
-body.phase-voting .board, body.phase-result .board, body.phase-ended .board { --gate-h: 470px; --washi-h: 150px; --bar-h: 210px; }
+body.phase-display .board { --gate-h: 546px; --washi-h: 190px; --bar-h: 0px; }
+body.phase-voting .board, body.phase-result .board, body.phase-ended .board { --gate-h: 412px; --washi-h: 132px; --bar-h: 184px; }
 
 /* 揭晓动画入场 */
 .col.reveal .gate-roof, .col.reveal .gate-lintel, .col.reveal .gate-body, .col.reveal .gate-step { animation: riseIn .8s cubic-bezier(.2, 1, .3, 1) both; animation-delay: var(--d, 0s); }
@@ -195,8 +195,8 @@ body.phase-voting .board, body.phase-result .board, body.phase-ended .board { --
 .win-banner { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); text-align: center; white-space: nowrap; animation: dropIn .9s .3s cubic-bezier(.3, 1.6, .5, 1) both; }
 .win-banner .t { font: 400 112px/1 var(--font-brush); }
 .win-banner .s { margin-top: 8px; font: 700 34px/1 var(--font-ja); color: var(--gold-200); letter-spacing: .2em; }
-.win-gates { position: absolute; left: 0; right: 0; top: 200px; bottom: 30px; display: flex; justify-content: center; align-items: flex-end; gap: 60px; transform-origin: 50% 100%; transition: transform 1s ease, bottom 1s ease; }
-.win.done .win-gates { transform: scale(.84); bottom: 84px; }
+.win-gates { position: absolute; left: 0; right: 0; top: 200px; bottom: 110px; display: flex; justify-content: center; align-items: flex-end; gap: 60px; transform-origin: 50% 100%; transition: transform 1s ease, bottom 1s ease; }
+.win.done .win-gates { transform: scale(.8); bottom: 156px; }
 .win-item { position: relative; display: flex; flex-direction: column; align-items: center; animation: winIn 1.2s cubic-bezier(.2, 1.3, .3, 1) both; }
 @keyframes winIn { from { opacity: 0; transform: translateY(80px) scale(.5); } }
 .win-item .win-gate { height: var(--wg-h, 720px); width: var(--wg-w, 520px); }
@@ -208,7 +208,7 @@ body.phase-voting .board, body.phase-result .board, body.phase-ended .board { --
 .win-sheep.l { left: 150px; }
 .win-sheep.r { right: 150px; }
 .win-sheep img.bob { animation: bob 1.6s ease-in-out infinite; }
-.ranking { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 12px; animation: riseIn .8s both; }
+.ranking { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); display: flex; gap: 12px; animation: riseIn .8s both; }
 .ranking div { padding: 10px 18px; border-radius: 12px; background: rgba(60, 4, 6, .7); border: 1px solid var(--gold-600); font: 700 22px/1 var(--font-ui); color: var(--gold-200); white-space: nowrap; }
 .ranking div b { color: #fff3c9; font-size: 26px; margin-left: 6px; }
 .ranking div.first { background: linear-gradient(180deg, #fff3c9, #f8cf63); color: var(--red-800); }
@@ -220,7 +220,7 @@ body.phase-voting .board, body.phase-result .board, body.phase-ended .board { --
 /* ---------------- 控制台 ---------------- */
 .ctrl {
   position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40;
-  padding: 10px 14px; border-radius: 18px; background: rgba(28, 2, 4, .88); border: 1px solid rgba(233, 178, 62, .6);
+  width: max-content; padding: 7px 10px; border-radius: 16px; background: rgba(28, 2, 4, .88); border: 1px solid rgba(233, 178, 62, .6);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .5); backdrop-filter: blur(6px);
   font: 600 14px/1 var(--font-ui); color: var(--gold-200);
   transition: opacity .4s ease, transform .4s ease;
@@ -230,7 +230,7 @@ body.idle .ctrl { opacity: 0; transform: translate(-50%, 20px); }
 .ctrl-row, .ctrl-more { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ctrl-more { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(233, 178, 62, .3); }
 .ctrl-more[hidden] { display: none; }
-.ctrl button { padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(233, 178, 62, .45); background: rgba(90, 10, 12, .6); color: var(--gold-200); font: 700 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+.ctrl button { padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(233, 178, 62, .45); background: rgba(90, 10, 12, .6); color: var(--gold-200); font: 700 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 .ctrl button:hover { background: var(--red-700); }
 .phase-btns { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, .25); }
 .phase-btns button.on { background: linear-gradient(180deg, #fff3c9, #f8cf63); color: var(--red-800); border-color: #fff3c9; }
@@ -259,3 +259,5 @@ body.phase-display .col-bar { visibility: hidden; }
 /* 放大某扇门时隐藏控制台（揭晓画面不隐藏，需要用「⑤ 结束」） */
 body.spot-open .ctrl { opacity: 0 !important; pointer-events: none; transform: translate(-50%, 40px); }
 body.spot-open .spot-tools { bottom: 40px; }
+
+/* 底部约 110px 留给主持人控制台，内容不会被挡住 */

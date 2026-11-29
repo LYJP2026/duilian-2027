@@ -285,7 +285,7 @@
       return;
     }
     const n = winners.length;
-    const gh = n === 1 ? 740 : n === 2 ? 620 : 500;
+    const gh = n === 1 ? 680 : n === 2 ? 580 : 480;
     const gw = Math.round(gh * (n === 1 ? 0.66 : 0.6));
     const tables = winners.map((w) => `第${w.c.table_no}桌`).join(" · ");
     openOverlay(`
