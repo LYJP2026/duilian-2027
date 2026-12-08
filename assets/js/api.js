@@ -35,7 +35,7 @@
     const listeners = new Set();
     const load = () => {
       try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.state) return d; } catch (e) {}
-      return { state: { round: 1, phase: "setup", table_count: 8 }, couplets: {}, votes: {} };
+      return { state: { round: 1, phase: "setup", table_count: 9 }, couplets: {}, votes: {} };
     };
     let db = load();
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} emit(); };
@@ -89,7 +89,7 @@
       admin: {
         async check(pin) { return String(pin) === "2027"; },
         async setPhase(pin, phase) { checkPin(pin); db = load(); db.state.phase = phase; save(); },
-        async setTableCount(pin, n) { checkPin(pin); db = load(); db.state.table_count = Math.max(1, Math.min(8, n)); save(); },
+        async setTableCount(pin, n) { checkPin(pin); db = load(); db.state.table_count = Math.max(1, Math.min(9, n)); save(); },
         async newRound(pin) { checkPin(pin); db = load(); db.state.round += 1; db.state.phase = "setup"; save(); },
         async setTranslation(pin, table, t) {
           checkPin(pin); db = load(); const c = cur()[table];

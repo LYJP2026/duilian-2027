@@ -94,8 +94,13 @@
         wrap.appendChild(el);
         U.observeFit(el.querySelector(".gate"));
       }
-      wrap.style.gridTemplateColumns = `repeat(${n <= 4 ? n : Math.ceil(n / 2)}, 1fr)`;
-      $$(".slot", wrap).forEach((s) => (s.style.height = n <= 4 ? "600px" : "345px"));
+      // 每个桌位占 2 个半格：最后一行不满时（如 9 桌 = 5 + 4）可以居中
+      const cols = n <= 4 ? n : Math.ceil(n / 2), rest = n % cols;
+      wrap.style.gridTemplateColumns = `repeat(${cols * 2}, 1fr)`;
+      $$(".slot", wrap).forEach((s, i) => {
+        s.style.height = n <= 4 ? "600px" : "345px";
+        s.style.gridColumn = rest && i === n - rest ? `${cols - rest + 1} / span 2` : "span 2";
+      });
     }
     let fresh = 0;
     $$(".slot", wrap).forEach((el) => {
@@ -127,7 +132,7 @@
 
   /* ---------- 大门看板 ---------- */
   function boardLayout(n) {
-    const gap = n >= 7 ? 16 : n >= 5 ? 24 : 40;
+    const gap = n >= 9 ? 12 : n >= 7 ? 16 : n >= 5 ? 24 : 40;
     const colW = Math.min(n <= 3 ? 360 : 320, (1840 - gap * (n - 1)) / Math.max(1, n));
     const b = $("#board");
     b.style.setProperty("--gap", gap + "px");
@@ -587,7 +592,7 @@
     await admin((pin) => API.admin.setPhase(pin, p));
     refresh();
   });
-  const changeTables = (d) => admin((pin) => API.admin.setTableCount(pin, (S.state ? S.state.table_count : 8) + d)).then(refresh);
+  const changeTables = (d) => admin((pin) => API.admin.setTableCount(pin, (S.state ? S.state.table_count : 9) + d)).then(refresh);
   $("#tMinus").onclick = () => changeTables(-1);
   $("#tPlus").onclick = () => changeTables(+1);
   const muteBtn = $("#btnMute");

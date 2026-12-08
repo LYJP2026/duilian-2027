@@ -371,3 +371,6 @@ body.spot-open .spot-tools { bottom: 40px; }
 .ai-next small { display: block; font: 600 20px/1.4 var(--font-ja); color: #9fe9f7; }
 #ovStage .ja-btn { display: none; }
 #ovStage.opening:not(.ai-done) .ja-btn { display: inline-block; background: linear-gradient(180deg, #b8f8ff, #3fc8ff); color: #061235; border-color: #e8fbff; }
+
+/* 大门看板阶段：灯笼退到大门后面，不挡住「1号桌」「9号桌」标签 */
+body.phase-display .lantern, body.phase-voting .lantern, body.phase-result .lantern, body.phase-ended .lantern { z-index: 0; }
