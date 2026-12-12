@@ -40,12 +40,12 @@
 </style>
 </head>
 <body>
-<header><div class="cup">🏆</div><h1>才望子颁奖典礼<span class="ja" style="color:#f6d77f">サイボウズ表彰式</span></h1><div class="award" id="award"></div></header>
+<header><div class="cup">🏆</div><h1>才望子颁奖典礼<span class="ja" style="color:#f6d77f">サイボウズ上海表彰式</span></h1><div class="award" id="award"></div></header>
 <main id="app"><div class="box center pulse">连接中…<span class="ja">接続中…</span></div></main>
 <div class="foot">每台手机只能投票一次 ／ 投票は端末ごとに1回のみ</div>
 
-<script src="../assets/js/config.js"></script>
-<script src="../assets/js/voteapi.js"></script>
+<script src="../assets/js/config.js?v=1212210926"></script>
+<script src="../assets/js/voteapi.js?v=1212210926"></script>
 <script>
 (function () {
   const C = window.AWARD_CONFIG || {};
@@ -55,7 +55,7 @@
   const L = (zh, ja) => `${esc(zh)}<span class="ja">${esc(ja)}</span>`;
   // 手机端文案（★日语请校对）
   const TX = {
-    needScan:  ["请扫描大屏幕上的二维码进行投票", "スクリーンに表示されているQRコードを読み取って投票してください"],
+    needScan:  ["请扫描大屏幕上的二维码进行投票", "スクリーンに表示されているQRコードを読み取ってご投票ください"],
     expired:   ["二维码已更新，请重新扫描大屏幕上的二维码", "QRコードが更新されました。スクリーンのQRコードをもう一度読み取ってください"],
     wait:      ["投票尚未开始，请稍候", "投票開始までしばらくお待ちください"],
     closed:    ["投票已截止，请看大屏幕", "投票は締め切られました。スクリーンをご覧ください"],
