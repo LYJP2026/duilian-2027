@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1440">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>才望子颁奖典礼 · 投票</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100vh; font: 16px/1.5 "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic", sans-serif; color: #fff;
+    background: radial-gradient(ellipse at 50% 0%, #1d2f78 0%, #0b1440 45%, #050816 100%) fixed; padding: 18px 16px 40px; }
+  .ja { display: block; font-size: .78em; color: #e9d9a8; margin-top: 2px; }
+  header { text-align: center; margin: 6px 0 18px; }
+  header .cup { font-size: 40px; }
+  header h1 { font-size: 22px; color: #f6d77f; letter-spacing: .08em; }
+  header .award { margin-top: 6px; font-size: 18px; font-weight: 700; }
+  .box { background: rgba(10,18,56,.85); border: 1.5px solid rgba(246,215,127,.6); border-radius: 18px; padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 0 24px rgba(255,200,90,.12); }
+  .center { text-align: center; }
+  .msg { font-size: 20px; font-weight: 700; }
+  .opt { display: block; width: 100%; text-align: left; color: #fff; font: inherit; padding: 16px 16px; margin: 10px 0; border-radius: 14px;
+    border: 2px solid rgba(246,215,127,.35); background: rgba(255,255,255,.05); font-size: 19px; font-weight: 700; }
+  .opt.sel { border-color: #f6d77f; background: linear-gradient(90deg, rgba(246,215,127,.35), rgba(246,215,127,.08)); }
+  .opt:disabled { opacity: .35; }
+  .opt small { font-weight: 400; font-size: 13px; color: #f6d77f; margin-left: 6px; }
+  .btn { display: block; width: 100%; padding: 16px; margin-top: 14px; border: 0; border-radius: 999px; font: inherit; font-size: 20px; font-weight: 800;
+    background: linear-gradient(180deg, #fff0b8, #e2a93c); color: #3a2200; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .btn:disabled { opacity: .4; }
+  .btn .ja { color: #6a4300; font-size: .7em; }
+  .btn.ghost { background: none; border: 1.5px solid rgba(246,215,127,.6); color: #f6d77f; font-size: 16px; padding: 10px; }
+  .step { font-size: 14px; color: #f6d77f; margin-bottom: 6px; }
+  input.search { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid rgba(246,215,127,.4); background: rgba(0,0,0,.3); color: #fff; font: inherit; }
+  .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .names .opt { margin: 0; font-size: 17px; padding: 12px 10px; text-align: center; }
+  .ok { font-size: 64px; }
+  .err { color: #ff9a8a; font-weight: 700; margin-top: 10px; text-align: center; }
+  .foot { text-align: center; color: #8f96b8; font-size: 12px; margin-top: 20px; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .45; } }
+</style>
+</head>
+<body>
+<header><div class="cup">🏆</div><h1>才望子颁奖典礼<span class="ja" style="color:#f6d77f">サイボウズ表彰式</span></h1><div class="award" id="award"></div></header>
+<main id="app"><div class="box center pulse">连接中…<span class="ja">接続中…</span></div></main>
+<div class="foot">每台手机只能投票一次 ／ 投票は端末ごとに1回のみ</div>
+
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/voteapi.js"></script>
+<script>
+(function () {
+  const C = window.AWARD_CONFIG || {};
+  const api = VoteAPI.create({ url: C.SUPABASE_URL, key: C.SUPABASE_ANON_KEY });
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const L = (zh, ja) => `${esc(zh)}<span class="ja">${esc(ja)}</span>`;
+  // 手机端文案（★日语请校对）
+  const TX = {
+    needScan:  ["请扫描大屏幕上的二维码进行投票", "スクリーンに表示されているQRコードを読み取って投票してください"],
+    expired:   ["二维码已更新，请重新扫描大屏幕上的二维码", "QRコードが更新されました。スクリーンのQRコードをもう一度読み取ってください"],
+    wait:      ["投票尚未开始，请稍候", "投票開始までしばらくお待ちください"],
+    closed:    ["投票已截止，请看大屏幕", "投票は締め切られました。スクリーンをご覧ください"],
+    pickTeam:  ["请选择您要投票的团队", "投票するチームを選んでください"],
+    vote:      ["投票", "投票する"],
+    confirm:   ["确定投给「{x}」吗？投票后不能更改。", "「{x}」に投票します。投票後は変更できません。よろしいですか？"],
+    done:      ["投票成功！感谢您的参与", "投票が完了しました。ご参加ありがとうございます！"],
+    youVoted:  ["您投给了", "あなたの投票先"],
+    step1:     ["第1步：请选择大屏幕上显示的您的名字", "ステップ1：スクリーンに表示されているご自身のお名前を選んでください"],
+    step2:     ["第2步：请选择团队", "ステップ2：チームを選んでください"],
+    search:    ["搜索名字", "名前で検索"],
+    asName:    ["登记名字", "登録名"],
+    change:    ["更换名字", "名前を選び直す"],
+    pts:       ["{n}分", "{n}点"],
+    usedName:  ["（已投票）", "（投票済み）"],
+    e_ALREADY_VOTED: ["这台手机已经投过票了", "この端末からはすでに投票済みです"],
+    e_NAME_USED: ["这个名字已经投过票了", "このお名前はすでに投票済みです"],
+    e_NOT_OPEN: ["投票未开始或已截止", "投票は開始前、または締め切られました"],
+    e_BAD_NAME: ["名单中没有这个名字", "名簿にないお名前です"],
+    e_BAD_TOKEN: ["二维码已失效，请重新扫描大屏幕上的二维码", "QRコードの有効期限が切れました。スクリーンのQRコードをもう一度読み取ってください"],
+    e_NETWORK: ["网络连接失败，请重试", "通信に失敗しました。もう一度お試しください"],
+  };
+  const t = (k, x, n) => L(TX[k][0].replace("{x}", x || "").replace("{n}", n), TX[k][1].replace("{x}", x || "").replace("{n}", n));
+  const tPlain = (k, x) => TX[k][0].replace("{x}", x) + "\n" + TX[k][1].replace("{x}", x);
+
+  // 二维码里的一次性密钥（没有密钥 = 不是扫大屏二维码进来的）
+  const TOKEN = new URLSearchParams(location.search).get("k") || "";
+  let device = localStorage.getItem("award-device");
+  if (!device) { device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("award-device", device); }
+
+  let S = null, mine = null, sel = null, myName = "", q = "", err = "", busy = false, lastSig = "";
+
+  async function refresh() {
+    try {
+      if (!TOKEN) { $("#app").innerHTML = `<div class="box center msg">${t("needScan")}</div>`; return; }
+      const s = await api.getState(TOKEN);
+      const changed = !S || s.session !== S.session || s.phase !== S.phase;
+      S = s;
+      if (changed) { sel = null; err = ""; myName = localStorage.getItem("award-name-" + s.session) || ""; mine = s.session && !s.locked ? await api.myVote(TOKEN, s.session, device) : null; }
+      render();
+    } catch (e) { if (!S) $("#app").innerHTML = `<div class="box center">${t("e_NETWORK")}</div>`; }
+  }
+  function render(force) {
+    const sig = JSON.stringify([S, mine, sel, myName, q, err, busy]);
+    if (!force && sig === lastSig) return; lastSig = sig;
+    const A = $("#app");
+    $("#award").innerHTML = S && S.title ? esc(S.title.split(" / ")[0]) + (S.title.split(" / ")[1] ? `<span class="ja">${esc(S.title.split(" / ")[1])}</span>` : "") : "";
+    if (S && S.locked) { A.innerHTML = `<div class="box center msg">${t("expired")}</div>`; return; }
+    if (!S || !S.session || S.phase === "idle") { A.innerHTML = `<div class="box center msg pulse">${t("wait")}</div>`; return; }
+    if (mine) {
+      const o = (S.options || []).find((x) => x.id === mine.option_id) || {};
+      A.innerHTML = `<div class="box center"><div class="ok">🎉</div><div class="msg">${t("done")}</div>
+        <p style="margin-top:14px">${t("youVoted")}</p><div class="msg" style="color:#f6d77f;margin-top:4px">${esc(o.name || "")}</div>
+        ${mine.voter_name ? `<p style="margin-top:8px">${t("asName")}：${esc(mine.voter_name)}</p>` : ""}</div>`;
+      return;
+    }
+    if (S.phase === "closed") { A.innerHTML = `<div class="box center msg">${t("closed")}</div>`; return; }
+    const leader = S.mode === "leader", used = new Set(S.usedNames || []);
+    let h = "";
+    if (leader && !myName) {
+      const list = (S.voters || []).filter((v) => !q || v.name.toLowerCase().includes(q.toLowerCase()));
+      h = `<div class="box"><div class="step">${t("step1")}</div><input class="search" id="q" placeholder="${esc(TX.search[0] + " / " + TX.search[1])}" value="${esc(q)}">
+        <div class="names">${list.map((v) => `<button class="opt" data-name="${esc(v.name)}" ${used.has(v.name) ? "disabled" : ""}>${esc(v.name)}<br><small>${v.role === "manager" ? "Manager · 2" : "Leader · 1"}</small>${used.has(v.name) ? `<br><small>${esc(TX.usedName[0])}</small>` : ""}</button>`).join("")}</div></div>`;
+    } else {
+      const me = leader ? (S.voters || []).find((v) => v.name === myName) : null;
+      h = (leader ? `<div class="box center"><div class="step">${t("asName")}</div><div class="msg">${esc(myName)} <small style="color:#f6d77f">${me ? t("pts", "", me.role === "manager" ? 2 : 1) : ""}</small></div>
+          <button class="btn ghost" id="chg">${esc(TX.change[0])} / ${esc(TX.change[1])}</button></div>` : "") +
+        `<div class="box"><div class="step">${leader ? t("step2") : t("pickTeam")}</div>
+        ${(S.options || []).map((o) => `<button class="opt ${sel === o.id ? "sel" : ""}" data-opt="${esc(o.id)}">${esc(o.name)}${o.nameJa ? `<span class="ja">${esc(o.nameJa)}</span>` : ""}</button>`).join("")}
+        <button class="btn" id="go" ${!sel || busy ? "disabled" : ""}>${t("vote")}</button>
+        ${err ? `<div class="err">${err}</div>` : ""}</div>`;
+    }
+    A.innerHTML = h;
+    const qi = $("#q"); if (qi) { qi.oninput = (e) => { q = e.target.value; render(); const n = $("#q"); n.focus(); n.setSelectionRange(q.length, q.length); }; }
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.name) { myName = b.dataset.name; localStorage.setItem("award-name-" + S.session, myName); err = ""; render(); return; }
+    if (b.id === "chg") { myName = ""; localStorage.removeItem("award-name-" + S.session); render(); return; }
+    if (b.dataset.opt) { sel = b.dataset.opt; err = ""; render(); return; }
+    if (b.id === "go") {
+      const o = S.options.find((x) => x.id === sel); if (!o) return;
+      if (!confirm(tPlain("confirm", o.name))) return;
+      busy = true; render();
+      try {
+        await api.castVote(TOKEN, S.session, device, sel, S.mode === "leader" ? myName : null);
+        mine = { option_id: sel, voter_name: S.mode === "leader" ? myName : null };
+        if (navigator.vibrate) navigator.vibrate(80);
+      } catch (er) {
+        const k = "e_" + (er.code || "NETWORK"); err = TX[k] ? t(k) : esc(er.code || er.message);
+        if (er.code === "ALREADY_VOTED") mine = await api.myVote(TOKEN, S.session, device).catch(() => null) || mine;
+        if (er.code === "NAME_USED") { myName = ""; }
+      }
+      busy = false; render(true);
+    }
+  });
+  refresh(); setInterval(refresh, 3000);
+})();
+</script>
+</body>
+</html>
