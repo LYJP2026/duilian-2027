@@ -114,4 +114,76 @@
     create(o) { o = o || {}; return (!o.demo && o.url && o.key) ? makeRemote(o.url, o.key) : makeDemo(); },
     message,
   };
+
+  /* =========================================================
+     锦鲤百米赛跑 · 数据层（Supabase / 本机演示，接口一致）
+     ========================================================= */
+  Object.assign(MSG, {
+    NOT_YOURS: "这个名字不是这台手机选的",
+    BAD_PHASE: "阶段不正确",
+  });
+  function makeRaceRemote(url, key) {
+    const r = makeRemote(url, key), BASE = url.replace(/\/+$/, "");
+    const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
+    async function rpc(fn, args) {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+      let res;
+      try { res = await fetch(`${BASE}/rest/v1/rpc/${fn}`, { method: "POST", headers, body: JSON.stringify(args || {}), signal: ctl.signal }); }
+      catch (e) { const er = new Error("NETWORK"); er.code = "NETWORK"; throw er; }
+      finally { clearTimeout(tm); }
+      const txt = await res.text(); let data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+      if (!res.ok) { const er = new Error((data && data.message) || txt || res.status); er.code = errCode(data || txt); throw er; }
+      return data;
+    }
+    void r;
+    return {
+      mode: "remote",
+      get: (token) => rpc("lottery_race_get", { p_token: token || null }),
+      join: (token, device, k) => rpc("lottery_race_join", { p_token: token || null, p_device: device, p_key: k }),
+      tap: (token, device, k, n) => rpc("lottery_race_tap", { p_token: token || null, p_device: device, p_key: k, p_n: n }),
+      admin: {
+        setup: (pin, runners, goal) => rpc("lottery_race_setup", { p_pin: String(pin), p_runners: runners, p_goal: goal }),
+        phase: (pin, ph) => rpc("lottery_race_phase", { p_pin: String(pin), p_phase: ph }),
+        get: (pin) => rpc("lottery_race_admin_get", { p_pin: String(pin) }),
+        unbind: (pin, k) => rpc("lottery_race_unbind", { p_pin: String(pin), p_key: k }),
+      },
+    };
+  }
+  // 演示后端：数据存在本机 localStorage（同一台电脑的浏览器里打开手机页 ?demo=1 即可彩排）
+  function makeRaceDemo() {
+    const KEY = "hy-race-demo";
+    const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.state) return d; } catch (e) {} return { state: { phase: "idle", token: null, goal: 100, started: null }, runners: [] }; };
+    const save = (d) => localStorage.setItem(KEY, JSON.stringify(d));
+    const fail = (c) => { const e = new Error(c); e.code = c; throw e; };
+    const delay = (v) => new Promise((res) => setTimeout(() => res(v), 60));
+    const PIN = () => localStorage.getItem("hy-seat-demo-pin") || "2027";
+    const chk = (pin) => { if (String(pin) !== PIN()) fail("BAD_PIN"); };
+    const json = (d) => ({ phase: d.state.phase, goal: d.state.goal, started_at: d.state.started, elapsed_ms: d.state.started ? Date.now() - d.state.started : 0,
+      runners: d.runners.slice().sort((a, b) => a.ord - b.ord).map((x) => ({ key: x.key, name: x.name, table_no: x.table_no, joined: !!x.device, taps: x.taps, fin_ms: x.fin != null && d.state.started ? x.fin - d.state.started : null })) });
+    return {
+      mode: "demo",
+      async get(token) { const d = load(); if (!d.state.token || d.state.token !== token) return delay({ locked: true, phase: d.state.phase }); return delay(json(d)); },
+      async join(token, device, k) { await delay(); const d = load(), s = d.state;
+        if (!s.token || s.token !== token) fail("BAD_TOKEN"); if (!["join", "ready"].includes(s.phase)) fail("NOT_OPEN");
+        const r = d.runners.find((x) => x.key === k); if (!r) fail("BAD_NAME"); if (r.device && r.device !== device) fail("NAME_TAKEN");
+        d.runners.forEach((x) => { if (x.device === device && x.key !== k) x.device = null; }); r.device = device; save(d); return k; },
+      async tap(token, device, k, n) { const d = load(), s = d.state;
+        if (!s.token || s.token !== token) fail("BAD_TOKEN"); if (s.phase !== "run") return delay({ phase: s.phase });
+        const r = d.runners.find((x) => x.key === k && x.device === device); if (!r) fail("NOT_YOURS");
+        n = Math.max(0, Math.min(40, n | 0)); const t = r.taps + n; r.taps = Math.min(s.goal, t); if (r.fin == null && t >= s.goal) r.fin = Date.now();
+        save(d); return delay({ phase: s.phase, taps: r.taps, finished: r.fin != null }); },
+      admin: {
+        async setup(pin, runners, goal) { chk(pin); const d = load(); d.runners = (runners || []).map((x) => ({ key: x.key, name: x.name, table_no: x.table_no, ord: x.ord || 0, device: null, taps: 0, fin: null }));
+          d.state = { phase: "join", token: Math.random().toString(36).slice(2, 14), goal: Math.max(10, Math.min(1000, goal || 100)), started: null }; save(d); return delay({ token: d.state.token, state: json(d) }); },
+        async phase(pin, ph) { chk(pin); const d = load(); if (ph === "run") { d.runners.forEach((x) => { x.taps = 0; x.fin = null; }); d.state.started = Date.now(); } d.state.phase = ph; save(d); return delay(json(d)); },
+        async get(pin) { chk(pin); const d = load(); return delay({ token: d.state.token, state: json(d) }); },
+        async unbind(pin, k) { chk(pin); const d = load(); const r = d.runners.find((x) => x.key === k); if (r) r.device = null; save(d); return delay("ok"); },
+      },
+    };
+  }
+  window.RaceAPI = {
+    create(o) { o = o || {}; return (!o.demo && o.url && o.key) ? makeRaceRemote(o.url, o.key) : makeRaceDemo(); },
+    message,
+  };
 })();

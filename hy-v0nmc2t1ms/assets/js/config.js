@@ -12,5 +12,5 @@ window.LOTTERY_CONFIG = {
 
   // 手机选桌页的版本号：二维码链接会带上 &v=…，保证扫出来的是最新页面（不读手机里的旧缓存）
   // 每次运行「发布手机选桌页.bat」时自动更新，不需要手动修改
-  SEAT_VERSION: "ccf09adb",
+  SEAT_VERSION: "ddaa5a25",
 };
