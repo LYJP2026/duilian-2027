@@ -134,7 +134,13 @@
   }
   let lastSig = "";
 
-  function seatsOf(no) { return (S.seats || []).filter((x) => +x.table_no === +no); }
+  // 每桌名单：按主办方在「桌位与人员」里登记的顺序排，其余（扫码自选的人）按选桌先后排在后面
+  const nrm = (s) => String(s || "").replace(/[\s\u3000]/g, "").replace(/（/g, "(").replace(/）/g, ")").toLowerCase();
+  function seatsOf(no) {
+    const t = (S.tables || []).find((x) => +x.no === +no), order = new Map(((t && t.order) || []).map((n, i) => [nrm(n), i]));
+    return (S.seats || []).filter((x) => +x.table_no === +no).map((x, k) => [x, order.has(nrm(x.name)) ? order.get(nrm(x.name)) : 1e6 + k])
+      .sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  }
 
   // 会场俯视图：每桌周围画出座位 —— 预留（主办方安排）/ 已选 / 空位，一眼看出各桌还剩几个位子
   function floorMap() {
