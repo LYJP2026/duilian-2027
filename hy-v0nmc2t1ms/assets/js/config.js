@@ -9,4 +9,8 @@ window.LOTTERY_CONFIG = {
 
   // 手机选桌页的地址（二维码使用，会自动加上密钥 ?k=…）。文件夹名 hy-xxxx 是随机的，外人猜不到
   SEAT_URL: "https://lyjp2026.github.io/duilian-2027/hy-v0nmc2t1ms/seat/",
+
+  // 手机选桌页的版本号：二维码链接会带上 &v=…，保证扫出来的是最新页面（不读手机里的旧缓存）
+  // 每次运行「发布手机选桌页.bat」时自动更新，不需要手动修改
+  SEAT_VERSION: "ccf09adb",
 };
