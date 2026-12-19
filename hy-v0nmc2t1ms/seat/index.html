@@ -191,9 +191,12 @@
         h += `<div class="me"><span><b>${esc(myName)}</b></span><button class="link" id="reName">不是我？重新选择</button></div>`;
       } else if (roster.length) {
         const taken = new Map((S.seats || []).map((x) => [x.name, x]));
+        // 主办方已锁定座位的人（领导、工作人员等），名字写法有空格 / 括号差异也不再出现在名单里
+        const nn = (s) => String(s || "").replace(/[\s\u3000]/g, "").replace(/（/g, "(").replace(/）/g, ")").toLowerCase();
+        const lockedN = new Set((S.seats || []).filter((x) => x.locked).map((x) => nn(x.name)));
         const list = roster.filter((r) => !filter || r.name.toLowerCase().includes(filter.toLowerCase()) || (r.dept || "").includes(filter));
         h += `<input type="text" id="q" placeholder="输入姓名搜索（例如：张）" value="${esc(filter)}" autocomplete="off">
-          <div class="names">${list.slice(0, 200).map((r) => { const t = taken.get(r.name); if (t && t.locked) return "";
+          <div class="names">${list.slice(0, 200).map((r) => { const t = taken.get(r.name); if ((t && t.locked) || lockedN.has(nn(r.name))) return "";
             return `<button data-name="${esc(r.name)}" class="${t ? "taken" : ""}">${esc(r.name)}${t ? `<small>已选${circ(t.table_no)}</small>` : ""}</button>`; }).join("") || '<span class="muted">没有找到，请检查名字。如果名单里没有你，请联系年会工作人员。</span>'}</div>`;
       } else {
         h += `<input type="text" id="nameIn" placeholder="请输入你的真实姓名" maxlength="20" autocomplete="name">
