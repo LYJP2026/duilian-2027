@@ -13,12 +13,45 @@
     opened: new Set(), stamps: {}, // 轮播：已开门的桌、各桌盖的印章（仅本机，本轮有效）
   };
 
-  /* ---------- 舞台缩放 ---------- */
+  /* ---------- 舞台缩放 ----------
+     两种显示模式（⋯ 菜单切换，记在本机）：
+     · 年会大屏 3432×936（默认）：整块大屏等比放进窗口；两侧屏显示年会PPT主背景；
+       1920×1080 的舞台非等比放进中间屏 1980×936（横 ×1.03125、纵 ×0.866667），LED 上看起来是正常 16:9
+     · 普通16:9屏幕：笔记本 / 投影彩排用，舞台等比缩放 */
+  const WALL_W = 3432, WALL_H = 936, MID_SX = 1980 / 1920, MID_SY = 936 / 1080;
+  const isWall = () => body.classList.contains("wall");
   function fitStage() {
-    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
-    document.documentElement.style.setProperty("--s", s.toFixed(4));
+    const root = document.documentElement.style;
+    let sx, sy;
+    if (isWall()) {
+      const w = Math.min(innerWidth / WALL_W, innerHeight / WALL_H);
+      sx = w * MID_SX; sy = w * MID_SY;
+      root.setProperty("--wall-w", (WALL_W * w).toFixed(1) + "px");
+      root.setProperty("--wall-h", (WALL_H * w).toFixed(1) + "px");
+    } else {
+      sx = sy = Math.min(innerWidth / 1920, innerHeight / 1080);
+    }
+    root.setProperty("--sx", sx.toFixed(5));
+    root.setProperty("--sy", sy.toFixed(5));
+    root.setProperty("--s", Math.min(sx, sy).toFixed(5));
+    if (window.FX && FX.resize) FX.resize();
   }
-  window.addEventListener("resize", fitStage); fitStage();
+  function setDisplayMode(m) {
+    body.classList.toggle("wall", m !== "single");
+    U.store.set("dlbbk-display", m === "single" ? "single" : "wall");
+    const sel = document.getElementById("dispMode"); if (sel) sel.value = m === "single" ? "single" : "wall";
+    fitStage();
+  }
+  // 年会大屏模式：烟花等特效只画在中间屏，并按 16:9 舞台的比例拉伸
+  if (window.FX) FX.frameFn = () => {
+    if (!isWall()) return null;
+    const r = document.getElementById("stage").getBoundingClientRect();
+    return { left: r.left, top: r.top, w: r.width, h: r.height, iw: r.width / MID_SX, ih: r.height / MID_SY };
+  };
+  window.addEventListener("resize", fitStage);
+  document.addEventListener("fullscreenchange", () => setTimeout(fitStage, 50));
+  setDisplayMode(U.store.get("dlbbk-display", "wall"));
+  document.getElementById("dispMode").onchange = (e) => setDisplayMode(e.target.value);
 
   /* ---------- 鼠标静止自动隐藏控制台 ---------- */
   let idleT = 0;

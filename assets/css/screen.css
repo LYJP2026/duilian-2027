@@ -10,7 +10,7 @@ body.idle, body.idle * { cursor: none !important; }
 }
 .stage {
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
-  transform: translate(-50%, -50%) scale(var(--s, 1));
+  transform: translate(-50%, -50%) scale(var(--sx, 1), var(--sy, 1)); /* 年会LED大屏模式下横纵比例不同 */
   transform-origin: 50% 50%;
 }
 #stage { overflow: hidden; }
@@ -21,7 +21,7 @@ body.idle, body.idle * { cursor: none !important; }
 .fan-bl { left: -70px; bottom: -60px; transform: rotate(12deg); }
 .fan-br { right: -70px; bottom: -60px; transform: scaleX(-1) rotate(12deg); }
 
-#fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 30; }
+#fx { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 30; } /* 位置和大小由 FX.resize() 设定 */
 
 /* ---------------- 页眉 ---------------- */
 .hdr { position: absolute; left: 0; right: 0; top: 0; height: 158px; display: grid; grid-template-columns: 380px 1fr 380px; align-items: center; padding: 0 165px 0 165px; z-index: 4; }
@@ -374,3 +374,13 @@ body.spot-open .spot-tools { bottom: 40px; }
 
 /* 大门看板阶段：灯笼退到大门后面，不挡住「1号桌」「9号桌」标签 */
 body.phase-display .lantern, body.phase-voting .lantern, body.phase-result .lantern, body.phase-ended .lantern { z-index: 0; }
+
+/* ================= 年会LED大屏模式（3432×936） =================
+   整块大屏等比放进窗口（比例不符时四周黑边）；两侧屏 = 年会PPT主背景；
+   舞台（1920×1080）非等比放进中间屏 1980×936，原来的红色背景只画在中间屏 */
+body.wall #viewport { background: #000 url(../img/wall_bg.jpg) center / var(--wall-w) var(--wall-h) no-repeat; }
+body.wall #stage { background: radial-gradient(ellipse at 50% 38%, #b8161b 0%, #7d0f12 48%, #3a0507 100%); }
+body.wall .overlay { background: transparent; }
+body.wall #ovStage { overflow: hidden; background: radial-gradient(ellipse at 50% 45%, rgba(120, 10, 14, .93), rgba(30, 0, 3, .98)); }
+/* 显示模式下拉框 */
+.ctrl select { padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(233, 178, 62, .45); background: rgba(90, 10, 12, .9); color: var(--gold-200); font: 700 13px/1 var(--font-ui); cursor: pointer; }

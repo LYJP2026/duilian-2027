@@ -18,10 +18,22 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (a) => a[(Math.random() * a.length) | 0];
 
+  /* 画布区域：默认整个窗口。
+     年会LED大屏模式下由 FX.frameFn 返回「中间屏」的位置（CSS 像素）和画布内部分辨率，
+     让烟花只出现在中间屏，并且和 16:9 舞台一样做非等比拉伸（现场看起来是正圆）。 */
+  let F = { left: 0, top: 0, w: 1, h: 1 };
+  FX.frameFn = null;
+  FX.resize = function () {
+    if (!cv) return;
+    const f = (FX.frameFn && FX.frameFn()) || { left: 0, top: 0, w: window.innerWidth, h: window.innerHeight, iw: window.innerWidth, ih: window.innerHeight };
+    F = f;
+    Object.assign(cv.style, { left: f.left + "px", top: f.top + "px", width: f.w + "px", height: f.h + "px" });
+    W = cv.width = Math.max(1, Math.round(f.iw)); H = cv.height = Math.max(1, Math.round(f.ih));
+    buildStrings();
+  };
   FX.init = function (canvas) {
     cv = canvas; cx = cv.getContext("2d");
-    const resize = () => { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; buildStrings(); };
-    window.addEventListener("resize", resize); resize();
+    window.addEventListener("resize", () => FX.resize()); FX.resize();
     last = performance.now(); raf = requestAnimationFrame(loop);
   };
 
@@ -108,7 +120,8 @@
       parts.push({ x: rnd(0, W), y: rnd(-H * 0.4, -10), vx: rnd(-1, 1), vy: rnd(1, 3), life: rnd(5, 8), age: 0, color: pick([...REDS, ...GOLDS]), size: rnd(6, 12), drag: 0.995, g: 0.02, paper: true, rot: rnd(0, 6), vr: rnd(-0.2, 0.2) });
     }
   };
-  FX.burstAt = function (x, y) { explode(x, y, pick(PALETTES)); };
+  // x, y 是窗口坐标（getBoundingClientRect），换算成画布坐标
+  FX.burstAt = function (x, y) { explode((x - F.left) * (W / F.w), (y - F.top) * (H / F.h), pick(PALETTES)); };
 
   /* ---------- 主循环 ---------- */
   function loop(now) {
