@@ -78,13 +78,13 @@
 <div id="runView" hidden>
   <div class="who">我是 <b id="runName"></b></div>
   <button id="tapBtn"><span class="t1">冲！</span><span class="t2">拼命点这里</span></button>
-  <div class="meter"><div class="bar"><i id="bar"></i></div><div class="num"><span>已跑 <b id="m">0</b> 米</span><span>终点 <span id="goal">100</span> 米</span></div></div>
+  <div class="meter"><div class="bar"><i id="bar"></i></div><div class="num"><span>已跑 <b id="m">0</b> 米</span><span>终点 100 米</span></div></div>
 </div>
 <div id="finView" hidden><div class="t">🎉 到达终点！</div><div class="r" id="finRank"></div><div class="s">请看大屏幕上的成绩，<br>按冲线先后分成 3 组上台砸金蛋。</div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="../assets/js/config.js?v=bdc26a5a"></script>
-<script src="../assets/js/seatapi.js?v=bdc26a5a"></script>
+<script src="../assets/js/config.js?v=7a8781af"></script>
+<script src="../assets/js/seatapi.js?v=7a8781af"></script>
 <script>
 (function () {
   "use strict";
@@ -123,9 +123,9 @@
     }
     const lane = runners.indexOf(me) + 1;
     if (ph === "run" && !(me.fin_ms != null)) {
-      show("run"); $("#runName").textContent = me.name; $("#goal").textContent = S.goal;
+      show("run"); $("#runName").textContent = me.name;
       const shown = Math.min(S.goal, Math.max(myTaps, me.taps));
-      $("#m").textContent = shown; $("#bar").style.width = (shown / S.goal * 100) + "%";
+      $("#m").textContent = Math.floor(shown * 100 / S.goal); $("#bar").style.width = (shown / S.goal * 100) + "%";
       return;
     }
     if ((ph === "run" || ph === "done") && me.fin_ms != null) {
@@ -135,8 +135,8 @@
     }
     show("me");
     $("#meLane").textContent = `第 ${lane} 道`; $("#meName").textContent = me.name; $("#change").hidden = ph !== "join" && ph !== "ready";
-    $("#waitText").innerHTML = ph === "ready" ? `<div class="big">各就各位！</div>发令枪一响，就拼命点屏幕！` :
-      ph === "done" ? `比赛结束，你跑了 ${me.taps} 米。<br>请看大屏幕上的成绩。` : `✔ 已登记<br>请等待发令枪……<br><span class="muted">（比赛开始后，这个画面会自动变成大按钮）</span>`;
+    $("#waitText").innerHTML = ph === "ready" ? `<div class="big">各就各位！</div>发令枪一响，就拼命点屏幕！<br><span class="muted">（大约要点 ${S.goal} 下才能到终点）</span>` :
+      ph === "done" ? `比赛结束，你跑了 ${Math.floor(me.taps * 100 / S.goal)} 米。<br>请看大屏幕上的成绩。` : `✔ 已登记<br>请等待发令枪……<br><span class="muted">（比赛开始后，这个画面会自动变成大按钮）</span>`;
   }
   function show(v) {
     $("#lockedCard").hidden = v !== "locked"; $("#pickCard").hidden = v !== "pick"; $("#meCard").hidden = v !== "me";
@@ -158,7 +158,7 @@
     pending++; myTaps++;
     btn.classList.add("hit"); clearTimeout(hit.t); hit.t = setTimeout(() => btn.classList.remove("hit"), 60);
     if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
-    const shown = Math.min(S.goal, myTaps); $("#m").textContent = shown; $("#bar").style.width = (shown / S.goal * 100) + "%";
+    const shown = Math.min(S.goal, myTaps); $("#m").textContent = Math.floor(shown * 100 / S.goal); $("#bar").style.width = (shown / S.goal * 100) + "%";
   }
   btn.addEventListener("pointerdown", hit);
   btn.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
