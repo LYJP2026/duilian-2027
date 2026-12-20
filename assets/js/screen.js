@@ -40,7 +40,7 @@
     body.classList.toggle("wall", m !== "single");
     U.store.set("dlbbk-display", m === "single" ? "single" : "wall");
     const sel = document.getElementById("dispMode"); if (sel) sel.value = m === "single" ? "single" : "wall";
-    fitStage();
+    fitStage(); reportState();
   }
   // 年会大屏模式：烟花等特效只画在中间屏，并按 16:9 舞台的比例拉伸
   if (window.FX) FX.frameFn = () => {
@@ -238,7 +238,7 @@
 
   /* ---------- 浮层 ---------- */
   function openOverlay(html) { const ov = $("#overlay"); ov.hidden = false; $("#ovStage").innerHTML = html; }
-  function closeOverlay() { clearAiTimers(); $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; $("#ovStage").classList.remove("closed", "opening", "ai-done"); S.spotIdx = -1; S.winRendered = false; body.classList.remove("spot-open"); }
+  function closeOverlay() { clearAiTimers(); $("#overlay").hidden = true; $("#ovStage").innerHTML = ""; $("#ovStage").classList.remove("closed", "opening", "ai-done"); S.spotIdx = -1; S.winRendered = false; body.classList.remove("spot-open"); reportState(); }
 
   /* 聚焦某一桌 */
   function openSpot(i) {
@@ -284,7 +284,7 @@
     U.observeFit($("#ovStage .gate"));
     const w = $("#ovStage .spot-washi .washi-text");
     if (w) requestAnimationFrame(() => U.fitBlock(w, 40, 18));
-    SFX.pop();
+    SFX.pop(); reportState();
   }
   $("#overlay").addEventListener("click", async (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
@@ -309,12 +309,64 @@
   });
 
   /* 轮播作品：从第 1 桌开始放大，之后用 ‹ › 按钮或键盘 ←/→ 手动翻页 */
-  $("#btnCarousel").onclick = () => {
-    if (!BOARD_PHASES.slice(0, 2).includes(S.phase)) return U.toast("展示或投票阶段才能轮播");
-    if (!S.couplets.length) return U.toast("本轮还没有提交的作品，无法轮播", true);
+  function startCarousel(i) {
+    if (!BOARD_PHASES.slice(0, 2).includes(S.phase)) return notify("展示或投票阶段才能轮播", true);
+    if (!S.couplets.length) return notify("本轮还没有提交的作品，无法轮播", true);
     $("#ctrlMore").hidden = true;
-    openSpot(S.spotIdx < 0 ? 0 : S.spotIdx);
-  };
+    openSpot(i != null ? i : S.spotIdx < 0 ? 0 : S.spotIdx);
+  }
+  $("#btnCarousel").onclick = () => startCarousel();
+
+  /* ================= 主持人操作台（另一个窗口）远程控制 =================
+     操作台通过 LINK 发来命令；大屏执行后回报自己的状态（放大的是哪一桌、门开到哪一步等）。
+     操作台在线时，大屏上的操作按钮全部隐藏，LED 画面更干净。 */
+  let opTimer = 0;
+  const opLinked = () => body.classList.contains("op-linked");
+  // 提示：操作台在线时发到操作台，否则在大屏上显示
+  function notify(msg, err) { if (opLinked()) LINK.send("notice", { msg, err: !!err }); else U.toast(esc(msg), err); }
+  function spotStage() {
+    const st = $("#ovStage");
+    return st.classList.contains("closed") ? "closed" : st.classList.contains("ai-done") ? "ai-done" : st.classList.contains("opening") ? "opening" : "open";
+  }
+  function reportState() {
+    if (!window.LINK) return;
+    const c = S.spotIdx >= 0 && $("#ovStage .spot") ? S.couplets[S.spotIdx] : null;
+    LINK.send("state", {
+      phase: S.phase, mode: isWall() ? "wall" : "single", muted: SFX.muted,
+      spot: c ? { table: c.table_no, stage: spotStage(), stamps: (S.stamps[c.table_no] || []).map((m) => m.ch) } : null,
+    });
+  }
+  function spotIndexOf(table) { return S.couplets.findIndex((c) => c.table_no === table); }
+  if (window.LINK) LINK.on((m) => {
+    if (m.type === "hello") {
+      body.classList.add("op-linked"); clearTimeout(opTimer);
+      opTimer = setTimeout(() => body.classList.remove("op-linked"), 5000);
+      reportState(); return;
+    }
+    if (m.type !== "cmd") return;
+    SFX.unlock();
+    const has = S.spotIdx >= 0 && !!$("#ovStage .spot");
+    switch (m.cmd) {
+      case "carousel": startCarousel(0); break;
+      case "spot": { const i = spotIndexOf(m.table); if (i >= 0) startCarousel(i); break; }
+      case "next": if (has) openSpot(S.spotIdx + 1); else startCarousel(0); break;
+      case "prev": if (has) openSpot(S.spotIdx - 1); else startCarousel(S.couplets.length - 1); break;
+      case "space": if (has) { if (spotStage() === "closed") openDoor(); else finishAi(); } break;
+      // 一键推进（翻页笔 PageDown）：开始轮播 → 开门 → 显示日语意译 → 下一桌
+      case "step":
+        if (!has) startCarousel(0);
+        else if (spotStage() === "closed") openDoor();
+        else if (spotStage() === "opening") finishAi();
+        else openSpot(S.spotIdx + 1);
+        break;
+      case "stamp": if (has) { if (spotStage() === "closed") notify("请先开门再盖印章", true); else addStamp(m.ch); } break;
+      case "unstamp": if (has) removeStamp(); break;
+      case "close": if (has) closeOverlay(); break;
+      case "mode": setDisplayMode(m.mode); break;
+      case "mute": if (SFX.muted !== !!m.on) { SFX.toggle(); syncMute(); } break;
+    }
+    reportState();
+  });
 
   /* 开门：门扇打开 → AI 羊登场 → 光束扫描、对联展开 → AI 羊打字解说 → 和纸飘入 */
   const AI_SHEEP_SVG = `<svg class="ai-sheep" viewBox="0 0 200 240" aria-hidden="true">
@@ -405,7 +457,7 @@
     SFX.drum(1); later(220, () => SFX.drum(0.8));
     later(500, () => SFX.boot());
     later(700, () => aiType(`AI 羊启动… 开始扫描 ${c.table_no}号桌 的作品`, `${U.tblJa(c.table_no)}の作品をスキャン中…`));
-    later(650, () => SFX.scan(3));
+    later(650, () => SFX.scan(3)); reportState();
     const a = U.len(c.shang), b = U.len(c.xia), h = U.len(c.hengpi);
     later(3700, () => {
       SFX.beep(); SFX.gong(0.7);
@@ -430,7 +482,7 @@
     const st = $("#ovStage");
     if (!st.classList.contains("opening") || st.classList.contains("ai-done")) return;
     clearAiTimers();
-    st.classList.add("ai-done");
+    st.classList.add("ai-done"); reportState();
   }
 
   /* 主持人印章 */
@@ -457,14 +509,14 @@
     setTimeout(() => {
       SFX.drum(0.9); SFX.crack(0.5);
       const sp = $("#ovStage .spot"); if (sp) { sp.classList.remove("shake"); void sp.offsetWidth; sp.classList.add("shake"); }
-    }, 230);
+    }, 230); reportState();
   }
   function removeStamp() {
     const c = S.couplets[S.spotIdx]; if (!c) return;
     const list = S.stamps[c.table_no] || [];
     if (!list.length) return;
     list.pop();
-    const last = $("#ovStage .stamps .seal:last-child"); if (last) last.remove();
+    const last = $("#ovStage .stamps .seal:last-child"); if (last) last.remove(); reportState();
   }
 
   /* ---------- 揭晓 ---------- */
@@ -630,7 +682,7 @@
   $("#tPlus").onclick = () => changeTables(+1);
   const muteBtn = $("#btnMute");
   const syncMute = () => (muteBtn.textContent = SFX.muted ? "🔇" : "🔊");
-  muteBtn.onclick = () => { SFX.toggle(); syncMute(); }; syncMute();
+  muteBtn.onclick = () => { SFX.toggle(); syncMute(); reportState(); }; syncMute();
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
   $("#btnFull").onclick = toggleFull;
   $("#btnMore").onclick = () => { $("#ctrlMore").hidden = !$("#ctrlMore").hidden; };

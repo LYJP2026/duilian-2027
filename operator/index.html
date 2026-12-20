@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对联C位争夺战 · 主持人操作台</title>
+<link rel="icon" href="../assets/img/sheep-17.webp">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../assets/css/common.css?v=fba90cf645">
+<link rel="stylesheet" href="../assets/css/operator.css?v=fba90cf645">
+</head>
+<body data-role="operator">
+
+<header class="op-top">
+  <div class="op-brand">
+    <img src="../assets/img/sheep-17.webp" alt="">
+    <div><b>对联C位争夺战</b><small>主持人操作台 · 本机专用</small></div>
+  </div>
+  <div class="op-status">
+    <span class="pill" id="dbPill"><i></i><span>数据库</span></span>
+    <span class="pill" id="scrPill"><i></i><span>大屏未连接</span></span>
+  </div>
+  <div class="op-top-tools">
+    <button class="b gold" id="btnOpenScreen">🖥 打开大屏窗口</button>
+    <select id="dispMode" title="大屏显示模式">
+      <option value="wall">年会大屏 3432×936</option>
+      <option value="single">普通16:9屏幕</option>
+    </select>
+    <button class="b" id="btnMute" title="大屏声音">🔊 声音开</button>
+    <button class="b" id="btnMore" title="更多">⋯</button>
+  </div>
+  <div class="op-more" id="opMore" hidden>
+    <button class="b" id="btnNewRound">⟳ 重置（开始新一轮）</button>
+    <button class="b" id="btnTranslateAll">🈂 一键日语意译</button>
+    <button class="b" id="btnLogout">🔑 退出主持人</button>
+    <span class="demo-only">演示：</span>
+    <button class="b demo-only" id="dAddOne">+1 桌作品</button>
+    <button class="b demo-only" id="dFill">填满作品</button>
+    <button class="b demo-only" id="dVotes">+10 票</button>
+    <button class="b demo-only" id="dReset">清空演示数据</button>
+  </div>
+</header>
+
+<main class="op-main">
+  <!-- ===== 左：流程 ===== -->
+  <section class="panel flow">
+    <h2>流程 <small>大屏会自动跟着切换</small></h2>
+    <div class="steps" id="phaseBtns">
+      <button data-phase="setup"><b>开场</b><small>欢迎画面</small></button>
+      <button data-phase="submit"><b>① 征集</b><small>各桌扫码提交对联</small></button>
+      <button data-phase="display"><b>② 展示</b><small>大门亮相 · 轮播</small></button>
+      <button data-phase="voting"><b>③ 投票</b><small>全员扫码投票</small></button>
+      <button data-phase="result" class="hot"><b>④ 结束投票 · 揭晓</b><small>倒计时 → 冠军</small></button>
+      <button data-phase="ended"><b>⑤ 结束</b><small>鞭炮齐鸣 · 排名</small></button>
+    </div>
+    <button class="b gold next-step" id="btnNextPhase">下一步 ›</button>
+    <div class="tables">
+      <span>桌数</span>
+      <button class="b" id="tMinus">−</button><b id="tCount">–</b><button class="b" id="tPlus">+</button>
+    </div>
+    <div class="stats">
+      <div><b id="subCount">0</b><small>已提交 / 桌</small></div>
+      <div><b id="voteTotal">0</b><small>总票数</small></div>
+    </div>
+  </section>
+
+  <!-- ===== 中：作品一览 ===== -->
+  <section class="panel works">
+    <h2>作品一览 <small id="worksHint">点「放大」在大屏上轮播这一桌</small></h2>
+    <div class="work-list" id="workList"></div>
+  </section>
+
+  <!-- ===== 右：轮播控制 ===== -->
+  <section class="panel spot">
+    <h2>轮播控制 <small>只在 ② 展示 / ③ 投票 阶段可用</small></h2>
+    <div class="now" id="spotNow">
+      <div class="now-empty">大屏没有放大作品</div>
+    </div>
+    <div class="spot-btns">
+      <button class="b gold wide" id="btnCarousel">▶ 轮播作品（从 1 号桌开始）</button>
+      <button class="b big" data-cmd="prev">‹ 上一桌</button>
+      <button class="b big" data-cmd="next">下一桌 ›</button>
+      <button class="b big wide hot" id="btnStep">🚪 开门</button>
+      <div class="stamps-row">
+        <span>印章</span>
+        <button class="seal-b" data-stamp="妙" title="妙（お見事）· 键盘 1">妙</button>
+        <button class="seal-b" data-stamp="绝" title="絶（絶品）· 键盘 2">绝</button>
+        <button class="seal-b" data-stamp="笑" title="笑（面白い）· 键盘 3">笑</button>
+        <button class="seal-b" data-stamp="赞" title="賛（最高）· 键盘 4">赞</button>
+        <button class="b" data-cmd="unstamp" title="撤销最后一个印章 · Backspace">↺</button>
+      </div>
+      <button class="b wide" data-cmd="close">✕ 关闭放大（回到大门一览）</button>
+    </div>
+    <div class="keys">
+      <b>键盘 / 翻页笔</b>
+      <span><kbd>PageDown</kbd> 一键推进：开门 → 日语 → 下一桌</span>
+      <span><kbd>空格</kbd> 开门 / 查看日语意译</span>
+      <span><kbd>←</kbd><kbd>→</kbd> 上一桌 / 下一桌</span>
+      <span><kbd>1</kbd>〜<kbd>4</kbd> 盖印章　<kbd>Backspace</kbd> 撤销</span>
+      <span><kbd>Esc</kbd> 关闭放大</span>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+
+<script src="../assets/js/config.js?v=fba90cf645"></script>
+<script src="../assets/js/common.js?v=fba90cf645"></script>
+<script src="../assets/js/api.js?v=fba90cf645"></script>
+<script src="../assets/js/link.js?v=fba90cf645"></script>
+<script src="../assets/js/operator.js?v=fba90cf645"></script>
+</body>
+</html>

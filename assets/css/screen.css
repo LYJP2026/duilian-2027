@@ -384,3 +384,6 @@ body.wall .overlay { background: transparent; }
 body.wall #ovStage { overflow: hidden; background: radial-gradient(ellipse at 50% 45%, rgba(120, 10, 14, .93), rgba(30, 0, 3, .98)); }
 /* 显示模式下拉框 */
 .ctrl select { padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(233, 178, 62, .45); background: rgba(90, 10, 12, .9); color: var(--gold-200); font: 700 13px/1 var(--font-ui); cursor: pointer; }
+
+/* 主持人操作台在线时：大屏上的操作按钮和操作提示全部隐藏（操作都在操作台上进行） */
+body.op-linked .ctrl, body.op-linked .spot-tools, body.op-linked .spot-nav, body.op-linked .slot-ja, body.op-linked #ovStage.closed .open-hint, body.op-linked .ai-next { display: none !important; }
